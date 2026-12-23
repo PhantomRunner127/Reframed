@@ -1,0 +1,21 @@
+{
+  "id": "wayvr",
+  "name": "WayVR",
+  "author": "wayvr-org",
+  "version": "26.12.0",
+  "category": "Utilities",
+  "summary": "Your desktop screens and apps floating around you in VR.",
+  "description": "A desktop overlay for VR. Answer Yes when the installer asks to continue.\n\nStart it from the application menu. Its author says not to run it at the same time as the built in Desktop, because dialogs and notifications get tangled. Frametop does a similar job, so you likely want only one of them.",
+  "homepage": "https://github.com/wayvr-org/wayvr",
+  "check": "~/AppImages/wayvr.appimage",
+  "gradient": [
+    "#1C8C9E",
+    "#0B2F3A"
+  ],
+  "install": [
+    "curl -fsSL https://raw.githubusercontent.com/wayvr-org/wayvr/main/install.sh | bash"
+  ],
+  "uninstall": [
+    "curl -fsSL https://raw.githubusercontent.com/wayvr-org/wayvr/main/install.sh | bash -s -- --uninstall"
+  ]
+}

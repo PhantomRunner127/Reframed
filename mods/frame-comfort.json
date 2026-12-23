@@ -1,0 +1,33 @@
+{
+  "id": "frame-comfort",
+  "name": "Frame Comfort",
+  "author": "alexandresanchograca",
+  "version": "0.2.0",
+  "category": "Comfort",
+  "summary": "Narrows your view while you move to reduce motion sickness.",
+  "description": "A comfort vignette with still snapshots, for games on the headset and PC streams.\n\nAfter installing, start frame-comfort from your Steam library before a game. The first time, press Restart SteamVR in its panel. Start it once per SteamVR session.\n\nIf it is not in your library, add ~/.local/share/reframed-frame-comfort/frame-comfort to Steam yourself. After uninstalling, restart SteamVR and remove the Steam shortcut.",
+  "homepage": "https://github.com/alexandresanchograca/steam-frame-comfort",
+  "gradient": [
+    "#4B5D78",
+    "#171F2E"
+  ],
+  "install": [
+    "version=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/alexandresanchograca/steam-frame-comfort/releases/latest | sed 's|.*/tag/v||')",
+    "name=\"frame-comfort-$version-linux-aarch64.tar.gz\"",
+    "base=\"https://github.com/alexandresanchograca/steam-frame-comfort/releases/download/v$version\"",
+    "work=$(mktemp -d)",
+    "curl -fL --progress-bar -o \"$work/$name\" \"$base/$name\"",
+    "curl -fsSL -o \"$work/$name.sha256\" \"$base/$name.sha256\"",
+    "(cd \"$work\" && sha256sum -c \"$name.sha256\")",
+    "mkdir -p ~/.local/share/reframed-frame-comfort",
+    "tar -xzf \"$work/$name\" -C ~/.local/share/reframed-frame-comfort --strip-components=1",
+    "rm -rf \"$work\"",
+    "steamos-add-to-steam \"~/.local/share/reframed-frame-comfort/frame-comfort\" || echo \"Add it yourself: right click it and choose Add to Steam: ~/.local/share/reframed-frame-comfort/frame-comfort\""
+  ],
+  "uninstall": [
+    "~/.local/share/reframed-frame-comfort/frame-comfortctl stop || true",
+    "~/.local/share/reframed-frame-comfort/frame-comfortctl disable-source || true",
+    "~/.local/share/reframed-frame-comfort/frame-comfortctl uninstall",
+    "rm -rf ~/.local/share/reframed-frame-comfort"
+  ]
+}

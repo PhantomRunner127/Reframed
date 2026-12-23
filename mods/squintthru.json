@@ -1,0 +1,21 @@
+{
+  "id": "squintthru",
+  "name": "SquintThru",
+  "author": "huntergcook",
+  "version": "1.0",
+  "category": "Comfort",
+  "summary": "Squint one eye to turn passthrough on, open it to turn it off.",
+  "description": "Uses eye tracking to press the Room View button for you. It starts by itself with the headset.\n\nThe first install turns on a Steam debugging setting, then asks you to restart the headset once. Open SquintThru from the application menu to set up your squint.",
+  "homepage": "https://github.com/huntergcook/SquintThru",
+  "check": "~/.local/bin/squintthru",
+  "gradient": [
+    "#2E8B8B",
+    "#0F2E3A"
+  ],
+  "install": [
+    "curl -fsSL https://raw.githubusercontent.com/huntergcook/SquintThru/main/install.sh | bash"
+  ],
+  "uninstall": [
+    "~/.local/bin/squintthru uninstall"
+  ]
+}

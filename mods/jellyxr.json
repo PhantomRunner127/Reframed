@@ -1,0 +1,26 @@
+{
+  "id": "jellyxr",
+  "name": "jellyXR",
+  "author": "Cuteminded",
+  "version": "0.4.0",
+  "category": "Video",
+  "summary": "Watch your Jellyfin movies and shows on a virtual screen.",
+  "description": "You need your own Jellyfin server and account. After installing, open jellyXR from your Steam library, or add ~/AppImages/JellyXR.AppImage to Steam yourself if it is not there.",
+  "homepage": "https://github.com/Cuteminded/JellyXR",
+  "check": "~/AppImages/JellyXR.AppImage",
+  "gradient": [
+    "#7A3FA0",
+    "#26103A"
+  ],
+  "install": [
+    "mkdir -p ~/AppImages ~/.local/share/applications",
+    "curl -fL --progress-bar -o ~/AppImages/JellyXR.AppImage.part https://github.com/Cuteminded/JellyXR/releases/latest/download/JellyXR-linux-arm64.AppImage",
+    "mv ~/AppImages/JellyXR.AppImage.part ~/AppImages/JellyXR.AppImage",
+    "chmod +x ~/AppImages/JellyXR.AppImage",
+    "printf '[Desktop Entry]\\nType=Application\\nName=jellyXR\\nExec=%s\\nTerminal=false\\nCategories=AudioVideo;Video;\\n' \"$HOME/AppImages/JellyXR.AppImage\" > ~/.local/share/applications/jellyxr.desktop",
+    "steamos-add-to-steam \"$HOME/AppImages/JellyXR.AppImage\" || echo \"Add it yourself: right click it and choose Add to Steam: $HOME/AppImages/JellyXR.AppImage\""
+  ],
+  "uninstall": [
+    "rm -f ~/AppImages/JellyXR.AppImage ~/.local/share/applications/jellyxr.desktop"
+  ]
+}

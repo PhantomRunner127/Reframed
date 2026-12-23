@@ -1,0 +1,24 @@
+{
+  "id": "frame-webapps",
+  "name": "Frame Web Apps",
+  "author": "breferrari",
+  "version": "0.2.2",
+  "category": "Utilities",
+  "summary": "Turn websites into headset apps with controller support.",
+  "description": "Adds a Web Apps entry to your Steam library where you can add sites such as streaming services. Installs Chromium from Flathub first if you do not have it.\n\nUninstalling leaves the Web Apps entry in Steam: remove it there with Manage, Remove non-Steam game.",
+  "homepage": "https://github.com/breferrari/frame-webapps",
+  "check": "~/.local/bin/frame-webapp",
+  "gradient": [
+    "#2D7FA8",
+    "#0E2636"
+  ],
+  "install": [
+    "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
+    "flatpak info org.chromium.Chromium >/dev/null 2>&1 || flatpak install --user -y --noninteractive flathub org.chromium.Chromium",
+    "curl -fsSL https://raw.githubusercontent.com/breferrari/frame-webapps/main/install.sh | bash"
+  ],
+  "uninstall": [
+    "systemctl --user disable frame-webapps-chromium-lock.service || true",
+    "rm -rf ~/.local/share/frame-webapps ~/.local/bin/frame-webapp ~/.local/share/applications/frame-webapps-manager.desktop ~/.config/systemd/user/frame-webapps-chromium-lock.service"
+  ]
+}

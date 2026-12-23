@@ -1,0 +1,25 @@
+{
+  "id": "chromium-xr",
+  "name": "Chromium XR",
+  "author": "saphid",
+  "version": "159.0.8154.112-1",
+  "category": "Utilities",
+  "summary": "A web browser that can open WebXR sites in full VR.",
+  "description": "Press Enter VR on a WebXR site and it opens in the headset. It is a large download and is added to your Steam library.\n\nUninstalling keeps your browser profile.",
+  "homepage": "https://github.com/saphid/chromium-webxr-steam-frame",
+  "check": "~/chromium-xr",
+  "gradient": [
+    "#2F6FD0",
+    "#10254A"
+  ],
+  "install": [
+    "work=$(mktemp -d -p ~)",
+    "curl -fL --progress-bar -o \"$work/chromium-xr-arm64.tar.xz\" https://github.com/saphid/chromium-webxr-steam-frame/releases/latest/download/chromium-xr-arm64.tar.xz",
+    "git clone --depth 1 https://github.com/saphid/chromium-webxr-steam-frame.git \"$work/repo\"",
+    "bash \"$work/repo/frame/install.sh\" \"$work/chromium-xr-arm64.tar.xz\"",
+    "rm -rf \"$work\""
+  ],
+  "uninstall": [
+    "bash ~/.local/share/chromium-xr/uninstall.sh"
+  ]
+}

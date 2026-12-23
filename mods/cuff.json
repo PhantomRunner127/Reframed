@@ -1,0 +1,21 @@
+{
+  "id": "cuff",
+  "name": "Cuff",
+  "author": "Brobert-in-aus",
+  "version": "1.3.0",
+  "category": "Utilities",
+  "summary": "A wrist panel with the time, batteries and quick actions.",
+  "description": "A panel on your wrist with time, batteries, a charging alert, quick actions and plugin tabs.\n\nThe installer asks about optional parts: answer Yes or No under the log. The recording helper asks for your admin password, so skip it if you are unsure.",
+  "homepage": "https://github.com/Brobert-in-aus/cuff",
+  "check": "~/.local/share/cuff/app/install.sh",
+  "gradient": [
+    "#A8642A",
+    "#38200C"
+  ],
+  "install": [
+    "curl -fsSL https://raw.githubusercontent.com/Brobert-in-aus/cuff/main/get-cuff.sh | sh"
+  ],
+  "uninstall": [
+    "sh ~/.local/share/cuff/app/install.sh --here --uninstall"
+  ]
+}
