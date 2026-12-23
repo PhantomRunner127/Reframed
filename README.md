@@ -55,6 +55,9 @@ To update a mod that is already listed, submit it again with the same name and t
 
 Link to a specific release of your mod instead of `latest`, so that what was reviewed is what gets installed.
 
+## AI Usage
+I believe people should be transparent in their AI usage so, AI WAS used for this, but only for stuff I do not know how to do yet as I am new to coding (For example github api stuff).
+
 ## Developing
 
 See [DEVELOPING.md](DEVELOPING.md).
