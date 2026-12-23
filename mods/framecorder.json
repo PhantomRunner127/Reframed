@@ -1,0 +1,28 @@
+{
+  "id": "framecorder",
+  "name": "framecorder",
+  "author": "coah80",
+  "version": "0.2.1",
+  "category": "Utilities",
+  "summary": "Record and clip what the headset shows, right on the headset.",
+  "description": "Records and clips what the Steam Frame panels show, from a tab in the SteamVR dashboard. Videos can sync to the framecorder app on your computer or phone.\n\nIt needs your admin password to read the panels. If you have never set one, open Konsole and run passwd first. Type the password in the box under the install log when it asks.\n\nframecorder updates itself and sends anonymous usage stats once a day. Both can be turned off in its settings.",
+  "homepage": "https://github.com/coah80/framecorder",
+  "check": "~/.local/bin/framecorder-ui",
+  "cover": "covers/framecorder.png",
+  "gradient": ["#C9A4F4", "#2E2845"],
+  "install": [
+    "sudo -v",
+    "work=$(mktemp -d)",
+    "curl -fL --progress-bar -o \"$work/framecorder-arm64.tar.gz\" https://framecorder.coah80.com/dl/framecorder-arm64.tar.gz",
+    "curl -fsSL -o \"$work/framecorder.sha256\" https://framecorder.coah80.com/dl/framecorder-arm64.tar.gz.sha256",
+    "(cd \"$work\" && sha256sum -c framecorder.sha256)",
+    "tar -xzf \"$work/framecorder-arm64.tar.gz\" -C \"$work\"",
+    "\"$work/framecorder-setup\"",
+    "~/.local/bin/framecorder-setup --unlock",
+    "cut -d' ' -f1 \"$work/framecorder.sha256\" > ~/.local/share/framecorder/installed.sha256",
+    "rm -rf \"$work\""
+  ],
+  "uninstall": [
+    "~/.local/bin/framecorder-ui --uninstall"
+  ]
+}
