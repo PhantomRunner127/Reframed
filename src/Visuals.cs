@@ -51,19 +51,50 @@ static class Visuals
         };
     }
 
-    static Border Frame(double size, double angle, double opacity, Thickness margin) => new()
+    static Avalonia.Controls.Shapes.Path CategoryIcon(string category, double size) => new()
     {
+        Data = Geometry.Parse(category switch
+        {
+            "Comfort" => "M12,21.35L10.55,20.03C5.4,15.36 2,12.27 2,8.5C2,5.41 4.42,3 7.5,3C9.24,3 10.91,3.81 12,5.08C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.41 22,8.5C22,12.27 18.6,15.36 13.45,20.03L12,21.35Z",
+            "Games" => "M7,6H17A6,6 0 0,1 23,12A6,6 0 0,1 17,18C15.22,18 13.63,17.23 12.53,16H11.47C10.37,17.23 8.78,18 7,18A6,6 0 0,1 1,12A6,6 0 0,1 7,6M6,9V11H4V13H6V15H8V13H10V11H8V9H6M15.5,12A1.5,1.5 0 0,0 14,13.5A1.5,1.5 0 0,0 15.5,15A1.5,1.5 0 0,0 17,13.5A1.5,1.5 0 0,0 15.5,12M18.5,9A1.5,1.5 0 0,0 17,10.5A1.5,1.5 0 0,0 18.5,12A1.5,1.5 0 0,0 20,10.5A1.5,1.5 0 0,0 18.5,9Z",
+            "Tracking" => "M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8M3.05,13H1V11H3.05C3.5,6.83 6.83,3.5 11,3.05V1H13V3.05C17.17,3.5 20.5,6.83 20.95,11H23V13H20.95C20.5,17.17 17.17,20.5 13,20.95V23H11V20.95C6.83,20.5 3.5,17.17 3.05,13M12,5A7,7 0 0,0 5,12A7,7 0 0,0 12,19A7,7 0 0,0 19,12A7,7 0 0,0 12,5Z",
+            "Utilities" => "M22.7,19L13.6,9.9C14.5,7.6 14,4.9 12.1,3C10.1,1 7.1,0.6 4.7,1.7L9,6L6,9L1.6,4.7C0.4,7.1 0.9,10.1 2.9,12.1C4.8,14 7.5,14.5 9.8,13.6L18.9,22.7C19.3,23.1 19.9,23.1 20.3,22.7L22.6,20.4C23.1,20 23.1,19.3 22.7,19Z",
+            "Video" => "M17,10.5V7A1,1 0 0,0 16,6H4A1,1 0 0,0 3,7V17A1,1 0 0,0 4,18H16A1,1 0 0,0 17,17V13.5L21,17.5V6.5L17,10.5Z",
+            "Visuals" => "M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z",
+            _ => "M20.5,11H19V7C19,5.89 18.1,5 17,5H13V3.5A2.5,2.5 0 0,0 10.5,1A2.5,2.5 0 0,0 8,3.5V5H4A2,2 0 0,0 2,7V10.8H3.5C5,10.8 6.2,12 6.2,13.5C6.2,15 5,16.2 3.5,16.2H2V20A2,2 0 0,0 4,22H7.8V20.5C7.8,19 9,17.8 10.5,17.8C12,17.8 13.2,19 13.2,20.5V22H17A2,2 0 0,0 19,20V16H20.5A2.5,2.5 0 0,0 23,13.5A2.5,2.5 0 0,0 20.5,11Z",
+        }),
+        Fill = Brushes.White,
+        Stretch = Stretch.Uniform,
         Width = size,
         Height = size,
-        CornerRadius = new CornerRadius(size / 5),
-        BorderThickness = new Thickness(size / 11),
-        BorderBrush = Brushes.White,
-        Opacity = opacity,
-        Margin = margin,
-        HorizontalAlignment = HorizontalAlignment.Right,
-        VerticalAlignment = VerticalAlignment.Top,
-        RenderTransform = new RotateTransform(angle),
     };
+
+    static IEnumerable<Control> IconArt(Mod mod, double size, Thickness margin, HorizontalAlignment across,
+        VerticalAlignment down)
+    {
+        yield return new Border
+        {
+            Background = new RadialGradientBrush
+            {
+                Center = At(0.2, 0.1),
+                GradientOrigin = At(0.2, 0.1),
+                RadiusX = new RelativeScalar(0.9, RelativeUnit.Relative),
+                RadiusY = new RelativeScalar(0.7, RelativeUnit.Relative),
+                GradientStops =
+                {
+                    new GradientStop(Color.Parse("#30FFFFFF"), 0),
+                    new GradientStop(Color.Parse("#00FFFFFF"), 1),
+                },
+            },
+        };
+
+        var watermark = CategoryIcon(mod.Category, size);
+        watermark.Opacity = 0.24;
+        watermark.HorizontalAlignment = across;
+        watermark.VerticalAlignment = down;
+        watermark.Margin = margin;
+        yield return watermark;
+    }
 
     static TextBlock Text(string text, double size, FontWeight weight, string color = "#FFFFFF") => new()
     {
@@ -113,8 +144,8 @@ static class Visuals
         else
         {
             panel.Children.Add(new Border { Background = Gradient(mod) });
-            panel.Children.Add(Frame(120, -16, 0.16, new Thickness(0, 22, -20, 0)));
-            panel.Children.Add(Frame(120, 8, 0.28, new Thickness(0, 58, 14, 0)));
+            panel.Children.AddRange(IconArt(mod, 88, new Thickness(0, 46, 0, 0), HorizontalAlignment.Center,
+                VerticalAlignment.Top));
         }
 
         panel.Children.Add(new Border
@@ -201,8 +232,8 @@ static class Visuals
         }
         else
         {
-            panel.Children.Add(Frame(120, -16, 0.14, new Thickness(0, -6, 100, 0)));
-            panel.Children.Add(Frame(120, 8, 0.24, new Thickness(0, 26, 50, 0)));
+            panel.Children.AddRange(IconArt(mod, 80, new Thickness(0, 0, 56, 0), HorizontalAlignment.Right,
+                VerticalAlignment.Center));
         }
         panel.Children.Add(new Border
         {
