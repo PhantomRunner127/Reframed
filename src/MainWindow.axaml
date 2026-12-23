@@ -8,7 +8,32 @@
     <Grid x:Name="Page" RowDefinitions="Auto,*,Auto">
 
       <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" Margin="32,14">
-        <TextBlock Text="REFRAMED" FontSize="22" FontWeight="Bold" LetterSpacing="3" VerticalAlignment="Center" />
+        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <Canvas Width="46" Height="46" VerticalAlignment="Center">
+            <Border Canvas.Left="4" Canvas.Top="4" Width="30" Height="30" CornerRadius="7" BorderThickness="4"
+                    RenderTransform="rotate(-14deg)">
+              <Border.BorderBrush>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                  <GradientStop Color="#35E0FF" Offset="0" />
+                  <GradientStop Color="#9B5CFF" Offset="1" />
+                </LinearGradientBrush>
+              </Border.BorderBrush>
+            </Border>
+            <Border Canvas.Left="13" Canvas.Top="13" Width="30" Height="30" CornerRadius="7" BorderThickness="4"
+                    BorderBrush="#FFFFFF" RenderTransform="rotate(6deg)" />
+          </Canvas>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Text="RE" FontSize="28" FontWeight="Black" FontStyle="Italic">
+              <TextBlock.Foreground>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                  <GradientStop Color="#35E0FF" Offset="0" />
+                  <GradientStop Color="#9B5CFF" Offset="1" />
+                </LinearGradientBrush>
+              </TextBlock.Foreground>
+            </TextBlock>
+            <TextBlock Text="FRAMED" FontSize="28" FontWeight="Black" FontStyle="Italic" Foreground="#FFFFFF" Padding="1,0,6,0" />
+          </StackPanel>
+        </StackPanel>
         <TextBox x:Name="Search" Grid.Column="1" Width="300" PlaceholderText="Search mods" />
         <Button x:Name="Refresh" Grid.Column="2" Content="Refresh" MinHeight="44" Margin="0,0,12,0" />
         <Button x:Name="RemoveApp" Grid.Column="3" Content="Remove app" MinHeight="44" Margin="0,0,12,0" />
