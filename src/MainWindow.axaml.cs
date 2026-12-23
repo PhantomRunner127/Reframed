@@ -60,6 +60,8 @@ public partial class MainWindow : Window
         OnClick("SettingsDone", CloseSettings);
         OnClick("SoundsToggle", () => Toggle(() => _preferences.Sounds = !_preferences.Sounds));
         OnClick("CountToggle", () => Toggle(() => _preferences.CountInstalls = !_preferences.CountInstalls));
+        OnClick("ClockToggle", () => Toggle(() => _preferences.ShowClock = !_preferences.ShowClock));
+        OnClick("HourToggle", () => Toggle(() => _preferences.TwentyFourHour = !_preferences.TwentyFourHour));
         OnClick("UpdatesToggle", () => Toggle(() => _preferences.CheckUpdatesAtStartup = !_preferences.CheckUpdatesAtStartup));
         OnClick("CheckUpdates", async () => await CheckFromSettingsAsync());
         foreach (var name in Sections)
@@ -90,6 +92,13 @@ public partial class MainWindow : Window
         OnClick("UpdateCancel", _runner.Cancel);
         OnClick("UpdateDone", CloseUpdate);
         OnClick("UpdateCopy", async () => await CopyUpdateLogAsync());
+        OnClick("SortButton", OpenSort);
+        foreach (var (name, _) in Sorts) OnClick(name, () => ChooseSort(name));
+        Get<Border>("SortMenu").PointerPressed += (_, e) =>
+        {
+            if (ReferenceEquals(e.Source, Get<Border>("SortMenu"))) CloseSort();
+        };
+        ShowSort();
         OnClick("Cancel", CloseConfirm);
         OnClick("Run", () => _confirmed());
         OnClick("UpdateApp", AskUpdate);
@@ -115,10 +124,8 @@ public partial class MainWindow : Window
 
         Sounds.Enabled = _preferences.Sounds;
 
-        var clock = Get<TextBlock>("Clock");
-        clock.Text = DateTime.Now.ToString("HH:mm");
-        DispatcherTimer.Run(() => { clock.Text = DateTime.Now.ToString("HH:mm"); return true; },
-            TimeSpan.FromSeconds(5));
+        ShowClock();
+        DispatcherTimer.Run(() => { ShowClock(); return true; }, TimeSpan.FromSeconds(5));
 
         Opened += async (_, _) =>
         {
@@ -133,6 +140,58 @@ public partial class MainWindow : Window
         };
     }
 
+    static readonly (string Name, string Label)[] Sorts =
+        [("SortAZ", "A to Z"), ("SortZA", "Z to A"), ("SortMost", "Most downloads"), ("SortLeast", "Fewest downloads")];
+
+    void ShowSort()
+    {
+        if (Sorts.All(s => s.Name != _preferences.Sort)) _preferences.Sort = Sorts[0].Name;
+        foreach (var (name, label) in Sorts)
+        {
+            var chosen = name == _preferences.Sort;
+            Get<Button>(name).Content = chosen ? $"✓  {label}" : $"     {label}";
+            if (chosen) Get<Button>("SortButton").Content = $"Sort: {label}  ▾";
+        }
+    }
+
+    void OpenSort()
+    {
+        Sounds.Play(Sounds.ShowModal);
+        var button = Get<Button>("SortButton");
+        var corner = button.TranslatePoint(new Point(button.Bounds.Width, button.Bounds.Height), this) ?? default;
+        var list = Get<Border>("SortList");
+        list.Margin = new Thickness(Math.Max(0, corner.X - list.Width), corner.Y + 8, 0, 0);
+        Get<Grid>("Page").IsEnabled = false;
+        Get<Border>("SortMenu").IsVisible = true;
+        FocusButton(_preferences.Sort);
+    }
+
+    void CloseSort()
+    {
+        Sounds.Play(Sounds.HideModal);
+        Get<Border>("SortMenu").IsVisible = false;
+        Get<Grid>("Page").IsEnabled = true;
+        FocusButton("SortButton");
+    }
+
+    void ChooseSort(string name)
+    {
+        _preferences.Sort = name;
+        _preferences.Save();
+        ShowSort();
+        _lastTile = null;
+        CloseSort();
+        ShowTiles();
+    }
+
+    IEnumerable<Mod> Sorted() => _preferences.Sort switch
+    {
+        "SortZA" => _catalog.OrderByDescending(m => m.Name),
+        "SortMost" => _catalog.OrderByDescending(m => _downloads.GetValueOrDefault(m.Id)),
+        "SortLeast" => _catalog.OrderBy(m => _downloads.GetValueOrDefault(m.Id)),
+        _ => _catalog,
+    };
+
     static readonly string[] Sections = ["General", "Updates", "Logs", "About"];
 
     void StartLarge()
@@ -145,6 +204,14 @@ public partial class MainWindow : Window
         }
         Width = 1920 / screen.Scaling;
         Height = 1080 / screen.Scaling;
+    }
+
+    void ShowClock()
+    {
+        var clock = Get<TextBlock>("Clock");
+        clock.IsVisible = _preferences.ShowClock;
+        clock.Text = DateTime.Now.ToString(_preferences.TwentyFourHour ? "HH:mm" : "h:mm tt",
+            System.Globalization.CultureInfo.InvariantCulture);
     }
 
     T Get<T>(string name) where T : Control => this.FindControl<T>(name)!;
@@ -262,7 +329,7 @@ public partial class MainWindow : Window
 
         if (Get<Border>("Console").IsVisible || Get<Border>("Confirm").IsVisible
             || Get<Border>("ReadmeScreen").IsVisible || Get<Border>("ShotScreen").IsVisible
-            || Get<Border>("UpdateScreen").IsVisible) return;
+            || Get<Border>("UpdateScreen").IsVisible || Get<Border>("SortMenu").IsVisible) return;
         if (Get<Grid>("SettingsScreen").IsVisible) ShowSettings();
         else if (_open is { } open) OpenPage(open);
         else
@@ -325,7 +392,7 @@ public partial class MainWindow : Window
         var query = _search.Text?.Trim() ?? "";
         panel.Children.Clear();
 
-        foreach (var mod in _catalog)
+        foreach (var mod in Sorted())
         {
             var installed = _runner.InstalledVersion(mod);
             if (_tab == InstalledMods && installed is null) continue;
@@ -797,6 +864,9 @@ public partial class MainWindow : Window
         Get<Border>("SoundsToggleTrack").Classes.Set("on", _preferences.Sounds);
         Get<Border>("CountToggleTrack").Classes.Set("on", _preferences.CountInstalls);
         Get<Border>("UpdatesToggleTrack").Classes.Set("on", _preferences.CheckUpdatesAtStartup);
+        Get<Border>("ClockToggleTrack").Classes.Set("on", _preferences.ShowClock);
+        Get<Border>("HourToggleTrack").Classes.Set("on", _preferences.TwentyFourHour);
+        ShowClock();
         Get<Button>("CheckUpdates").Content = _update is null ? "Check for updates" : $"Update to v{_update}";
         Get<TextBlock>("UpdateStatus").Text = _updateMessage;
 
@@ -1106,6 +1176,13 @@ public partial class MainWindow : Window
         var typing = FocusManager?.GetFocusedElement() is TextBox;
         var step = key is Key.Left or Key.Up ? -1 : 1;
 
+        if (Get<Border>("SortMenu").IsVisible)
+        {
+            if (key == Key.Escape) CloseSort();
+            else if (key is Key.Up or Key.Down) MoveFocus(Sorts.Select(s => Get<Button>(s.Name)), step);
+            else return key is Key.Left or Key.Right or Key.F1;
+            return true;
+        }
         if (Get<Border>("UpdateScreen").IsVisible)
         {
             if (key == Key.Escape && !_running && !_restartWhenDone) CloseUpdate();
@@ -1192,7 +1269,7 @@ public partial class MainWindow : Window
             return true;
         }
 
-        var header = Visible("UpdateMods", "UpdateApp", "Refresh", "SettingsButton", "Quit").ToList();
+        var header = Visible("UpdateMods", "UpdateApp", "SortButton", "Refresh", "SettingsButton", "Quit").ToList();
         if (header.Any(b => b.IsFocused))
         {
             if (key is Key.Left or Key.Right) MoveFocus(header, step);
@@ -1261,6 +1338,12 @@ public partial class MainWindow : Window
             await Updater.LatestAsync();
             _update = new Version(9, 9, 9);
             AskUpdate();
+        }
+        else if (view == "sort")
+        {
+            await LoadDownloadsAsync();
+            ChooseSort("SortMost");
+            OpenSort();
         }
         else if (view == "shots")
         {

@@ -7,6 +7,9 @@ sealed class Preferences
     public bool Sounds { get; set; } = true;
     public bool CountInstalls { get; set; } = true;
     public bool CheckUpdatesAtStartup { get; set; } = true;
+    public bool ShowClock { get; set; } = true;
+    public bool TwentyFourHour { get; set; } = true;
+    public string Sort { get; set; } = "SortAZ";
 
     static string Location => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData,

@@ -18,6 +18,10 @@ static partial class Sounds
 
     static readonly string? Folder = FindFolder();
     static readonly string? Player = OperatingSystem.IsLinux() ? FindPlayer() : null;
+    static readonly Mixer? Stream = OperatingSystem.IsLinux() && Find("pacat") is { } pacat
+        ? new Mixer(pacat, "--format=s16le", $"--rate={Mixer.Rate}", "--channels=2", "--latency-msec=40",
+            "--client-name=Reframed")
+        : null;
     static readonly Queue<string> Playing = new();
     static long _lastPlayed;
     static int _count;
@@ -34,13 +38,11 @@ static partial class Sounds
         return roots.Select(r => Path.Combine(r, "steamui", "sounds")).FirstOrDefault(Directory.Exists);
     }
 
-    static string? FindPlayer()
-    {
-        var folders = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(':');
-        return new[] { "pw-play", "paplay", "aplay" }
-            .SelectMany(name => folders.Select(folder => Path.Combine(folder, name)))
-            .FirstOrDefault(File.Exists);
-    }
+    static string? Find(string name) => (Environment.GetEnvironmentVariable("PATH") ?? "").Split(':')
+        .Select(folder => Path.Combine(folder, name))
+        .FirstOrDefault(File.Exists);
+
+    static string? FindPlayer() => Find("pw-play") ?? Find("paplay") ?? Find("aplay");
 
     public static bool Enabled { get; set; } = true;
 
@@ -56,7 +58,7 @@ static partial class Sounds
         {
             var quiet = Volume.Quieter(file);
             if (OperatingSystem.IsWindows()) PlayOnWindows(quiet);
-            else if (Player is not null) Start(Player, quiet);
+            else if (Stream?.Play(quiet) != true && Player is not null) Start(Player, quiet);
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException
                                       or DllNotFoundException) { }

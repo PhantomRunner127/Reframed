@@ -9,7 +9,7 @@
 
     <Grid x:Name="Page" RowDefinitions="Auto,*,Auto">
 
-      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" Margin="32,14">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" Margin="32,14">
         <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
           <Canvas Width="46" Height="46" VerticalAlignment="Center">
             <Border Canvas.Left="4" Canvas.Top="4" Width="30" Height="30" CornerRadius="7" BorderThickness="4"
@@ -37,16 +37,19 @@
           </StackPanel>
         </StackPanel>
         <TextBox x:Name="Search" Grid.Column="1" Width="300" CornerRadius="22" Padding="18,6" PlaceholderText="Search mods" />
-        <Button x:Name="Refresh" Grid.Column="2" Classes="icon" ToolTip.Tip="Refresh" Margin="0,0,8,0">
+        <Button x:Name="SortButton" Grid.Column="2" MinHeight="44" Padding="18,6" FontSize="15" CornerRadius="22"
+                Margin="0,0,12,0" />
+        <Button x:Name="Refresh" Grid.Column="3" Classes="icon" ToolTip.Tip="Refresh" Margin="0,0,8,0">
           <PathIcon Width="22" Height="22" Data="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z" />
         </Button>
-        <Button x:Name="SettingsButton" Grid.Column="3" Classes="icon" ToolTip.Tip="Settings" Margin="0,0,8,0">
+        <Button x:Name="SettingsButton" Grid.Column="4" Classes="icon" ToolTip.Tip="Settings" Margin="0,0,8,0">
           <PathIcon Width="22" Height="22" Data="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z" />
         </Button>
-        <Button x:Name="Quit" Grid.Column="4" Classes="icon" ToolTip.Tip="Exit" Margin="0,0,8,0">
+        <Button x:Name="Quit" Grid.Column="6" Classes="icon" ToolTip.Tip="Exit">
           <PathIcon Width="18" Height="18" Data="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" />
         </Button>
-        <TextBlock x:Name="Clock" Grid.Column="5" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock x:Name="Clock" Grid.Column="5" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"
+                   Margin="4,0,12,0" />
       </Grid>
 
       <Panel Grid.Row="1">
@@ -104,6 +107,18 @@
       </Border>
     </Grid>
 
+    <Border x:Name="SortMenu" Background="Transparent" IsVisible="False">
+      <Border x:Name="SortList" Background="#2A2D33" CornerRadius="8" Padding="0,8" Width="260"
+              HorizontalAlignment="Left" VerticalAlignment="Top" BoxShadow="0 14 36 0 #99000000">
+        <StackPanel>
+          <Button x:Name="SortAZ" Classes="nav" />
+          <Button x:Name="SortZA" Classes="nav" />
+          <Button x:Name="SortMost" Classes="nav" />
+          <Button x:Name="SortLeast" Classes="nav" />
+        </StackPanel>
+      </Border>
+    </Border>
+
     <Grid x:Name="SettingsScreen" Background="#1B1D22" IsVisible="False">
       <Grid ColumnDefinitions="300,*">
         <DockPanel Background="#2A2D33">
@@ -137,6 +152,25 @@
                     <TextBlock Classes="rowtext" Text="Adds one to a mod's download number when you install it. Nothing about you is sent" />
                   </StackPanel>
                   <Border x:Name="CountToggleTrack" Grid.Column="1" Classes="track"><Border Classes="knob" /></Border>
+                </Grid>
+              </Button>
+              <TextBlock Classes="heading" Text="Clock" />
+              <Button x:Name="ClockToggle" Classes="row">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel VerticalAlignment="Center" Spacing="4">
+                    <TextBlock Classes="rowtitle" Text="Show clock" />
+                    <TextBlock Classes="rowtext" Text="Shows the time at the top of the screen" />
+                  </StackPanel>
+                  <Border x:Name="ClockToggleTrack" Grid.Column="1" Classes="track"><Border Classes="knob" /></Border>
+                </Grid>
+              </Button>
+              <Button x:Name="HourToggle" Classes="row">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel VerticalAlignment="Center" Spacing="4">
+                    <TextBlock Classes="rowtitle" Text="24-hour clock" />
+                    <TextBlock Classes="rowtext" Text="Turn off to show AM and PM" />
+                  </StackPanel>
+                  <Border x:Name="HourToggleTrack" Grid.Column="1" Classes="track"><Border Classes="knob" /></Border>
                 </Grid>
               </Button>
               <TextBlock Classes="heading" Text="Reframed" />
