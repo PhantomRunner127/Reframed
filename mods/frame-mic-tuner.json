@@ -1,0 +1,21 @@
+{
+  "id": "frame-mic-tuner",
+  "name": "Frame Mic Tuner",
+  "author": "sasaken1102r",
+  "version": "0.4.1",
+  "category": "Utilities",
+  "summary": "Switch the headset mic noise filters on and off.",
+  "description": "A SteamVR dashboard panel for the headset microphone: echo cancellation, automatic gain and noise filtering.\n\nRestart the headset after installing or uninstalling. A SteamOS update can break it, and if all sound stops, uninstall it and restart.",
+  "homepage": "https://github.com/sasaken1102r/frame-mic-tuner",
+  "gradient": [
+    "#F7971E",
+    "#7A3E0B"
+  ],
+  "check": "~/.local/bin/frame-mic-tuner",
+  "install": [
+    "curl -fsSL https://frame.sasaken1102s.net | sh -s -- install mic"
+  ],
+  "uninstall": [
+    "curl -fsSL https://frame.sasaken1102s.net | sh -s -- uninstall mic --yes"
+  ]
+}
