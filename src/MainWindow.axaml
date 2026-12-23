@@ -231,6 +231,15 @@
                   <Button x:Name="UpdateAllMods" Grid.Column="1" MinWidth="240" />
                 </Grid>
               </Border>
+              <Border Classes="row">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel VerticalAlignment="Center" Spacing="4" Margin="0,0,16,0">
+                    <TextBlock Classes="rowtitle" Text="Changelog" />
+                    <TextBlock Classes="rowtext" Text="What changed in the latest release" />
+                  </StackPanel>
+                  <Button x:Name="Changelog" Grid.Column="1" Content="View" MinWidth="240" />
+                </Grid>
+              </Border>
               <Button x:Name="UpdatesToggle" Classes="row">
                 <Grid ColumnDefinitions="*,Auto">
                   <StackPanel VerticalAlignment="Center" Spacing="4">
@@ -291,9 +300,12 @@
           <TextBlock x:Name="ConfirmTitle" FontSize="28" FontWeight="Bold" />
           <TextBlock x:Name="ConfirmNote" Grid.Row="1" Margin="0,8,0,16" Foreground="#C6D4DF" TextWrapping="Wrap" />
           <Border Grid.Row="2" Background="#141519" Padding="14">
-            <ScrollViewer>
-              <TextBlock x:Name="ConfirmScript" FontFamily="Consolas, DejaVu Sans Mono, monospace"
-                         FontSize="14" TextWrapping="Wrap" />
+            <ScrollViewer x:Name="ConfirmScroll">
+              <StackPanel>
+                <TextBlock x:Name="ConfirmScript" FontFamily="Consolas, DejaVu Sans Mono, monospace"
+                           FontSize="14" TextWrapping="Wrap" />
+                <ContentControl x:Name="ConfirmNotes" HorizontalContentAlignment="Stretch" />
+              </StackPanel>
             </ScrollViewer>
           </Border>
           <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12" Margin="0,20,0,0">

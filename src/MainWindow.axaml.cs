@@ -29,6 +29,8 @@ public partial class MainWindow : Window
     bool _uninstalling, _running, _loading, _restartWhenDone, _viewingLog;
     Action _confirmed = () => { };
     Version? _update;
+    string _readmeLink = "";
+    bool _changelog;
     readonly List<(Bitmap Image, string Caption)> _shots = [];
     int _shot, _shotRequest;
     readonly Dictionary<string, string> _latest = [];
@@ -79,7 +81,8 @@ public partial class MainWindow : Window
         });
         OnClick("OpenReadme", async () => await OpenReadmeAsync());
         OnClick("ReadmeClose", CloseReadme);
-        OnClick("ReadmeOnGitHub", async () => await OpenReadmeOnGitHubAsync());
+        OnClick("ReadmeOnGitHub", async () => await OpenLinkAsync(_readmeLink));
+        OnClick("Changelog", async () => await OpenChangelogAsync());
         OnClick("Screenshots", async () => await OpenShotsAsync());
         OnClick("ShotPrevious", () => TurnShot(-1));
         OnClick("ShotNext", () => TurnShot(1));
@@ -467,6 +470,7 @@ public partial class MainWindow : Window
         var loading = new TextBlock { Text = "Loading Read Me...", FontSize = 18, Opacity = 0.6 };
         body.Content = loading;
         Get<TextBlock>("ReadmeTitle").Text = mod.Name;
+        _readmeLink = $"https://github.com/{repo.Owner}/{repo.Name}#readme";
         Get<ScrollViewer>("ReadmeScroll").Offset = default;
         Get<Grid>("Page").IsEnabled = false;
         Get<Border>("ReadmeScreen").IsVisible = true;
@@ -484,10 +488,30 @@ public partial class MainWindow : Window
         }
     }
 
-    async Task OpenReadmeOnGitHubAsync()
+    async Task OpenChangelogAsync()
     {
-        if (Readme.Parse(_open?.Homepage) is { } repo)
-            await OpenLinkAsync($"https://github.com/{repo.Owner}/{repo.Name}#readme");
+        Sounds.Play(Sounds.ShowModal);
+        var body = Get<ContentControl>("ReadmeBody");
+        var loading = new TextBlock { Text = "Loading changelog...", FontSize = 18, Opacity = 0.6 };
+        body.Content = loading;
+        _changelog = true;
+        _readmeLink = Updater.Releases;
+        Get<TextBlock>("ReadmeTitle").Text = "Changelog";
+        Get<ScrollViewer>("ReadmeScroll").Offset = default;
+        Get<Grid>("SettingsScreen").IsVisible = false;
+        Get<Border>("ReadmeScreen").IsVisible = true;
+        FocusButton("ReadmeClose");
+        try
+        {
+            var (tag, notes) = await Updater.LatestAsync();
+            if (body.Content != loading) return;
+            Get<TextBlock>("ReadmeTitle").Text = $"Changelog for {tag}";
+            body.Content = ReadmeView.Build(Readme.Notes(notes), async link => await OpenLinkAsync(link.AbsoluteUri));
+        }
+        catch (Exception)
+        {
+            if (body.Content == loading) loading.Text = "Failed to load the changelog. Try again later.";
+        }
     }
 
     void CloseReadme()
@@ -495,6 +519,13 @@ public partial class MainWindow : Window
         Sounds.Play(Sounds.HideModal);
         Get<Border>("ReadmeScreen").IsVisible = false;
         Get<ContentControl>("ReadmeBody").Content = null;
+        if (_changelog)
+        {
+            _changelog = false;
+            Get<Grid>("SettingsScreen").IsVisible = true;
+            FocusButton("Changelog");
+            return;
+        }
         Get<Grid>("Page").IsEnabled = true;
         FocusButton("OpenReadme");
     }
@@ -576,6 +607,8 @@ public partial class MainWindow : Window
         Get<TextBlock>("ConfirmTitle").Text = title;
         Get<TextBlock>("ConfirmNote").Text = note;
         Get<TextBlock>("ConfirmScript").Text = details;
+        Get<ContentControl>("ConfirmNotes").Content = null;
+        Get<ScrollViewer>("ConfirmScroll").Offset = default;
         Get<Button>("Run").Content = action;
         Get<Grid>("Page").IsEnabled = false;
         Get<Border>("Confirm").IsVisible = true;
@@ -800,8 +833,11 @@ public partial class MainWindow : Window
         _confirmed = async () => { Sounds.Play(Sounds.Activate); await RunUpdateAsync(version); };
         ShowConfirm($"Update Reframed to v{version}?",
             $"You have v{Updater.CurrentText}. Your installed mods are not changed.",
-            $"Downloads and installs the latest release.\n\nRelease notes: {Updater.Releases}",
+            "",
             "Update");
+        Get<ContentControl>("ConfirmNotes").Content = ReadmeView.Build(
+            Readme.Notes(Updater.Notes ?? "This release has no changelog."),
+            async link => await OpenLinkAsync(link.AbsoluteUri));
     }
 
     async Task RunUpdateAsync(Version version)
@@ -1109,6 +1145,11 @@ public partial class MainWindow : Window
         {
             if (key == Key.Escape) CloseConfirm();
             else if (key is Key.Left or Key.Right) MoveFocus(Visible("Cancel", "Run"), step);
+            else if (key is Key.Up or Key.Down)
+            {
+                var notes = Get<ScrollViewer>("ConfirmScroll");
+                notes.Offset = notes.Offset.WithY(notes.Offset.Y + step * 90);
+            }
             else return false;
             return true;
         }
@@ -1208,6 +1249,18 @@ public partial class MainWindow : Window
             _ = RunUpdateAsync(new Version(9, 9, 9));
             var wait = Array.IndexOf(args, "--wait") is var w and >= 0 ? int.Parse(args[w + 1]) : 1500;
             await Task.Delay(wait);
+        }
+        else if (view == "changelog")
+        {
+            OpenSettings();
+            _ = OpenChangelogAsync();
+            await Task.Delay(3000);
+        }
+        else if (view == "whatsnew")
+        {
+            await Updater.LatestAsync();
+            _update = new Version(9, 9, 9);
+            AskUpdate();
         }
         else if (view == "shots")
         {

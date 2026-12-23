@@ -16,12 +16,22 @@ static class Updater
     public static Version? Newer(string tag) =>
         Version.TryParse(tag.TrimStart('v', 'V'), out var parsed) && Trim(parsed) > Current ? Trim(parsed) : null;
 
+    public static string? Notes { get; private set; }
+
+    public static async Task<(string Tag, string Notes)> LatestAsync()
+    {
+        using var release = JsonDocument.Parse(await Http.Client.GetStringAsync(Api));
+        var tag = release.RootElement.GetProperty("tag_name").GetString() ?? "";
+        var body = release.RootElement.TryGetProperty("body", out var text) ? text.GetString() : null;
+        Notes = string.IsNullOrWhiteSpace(body) ? "This release has no changelog." : body;
+        return (tag, Notes);
+    }
+
     public static async Task<(Version? Newer, string Message)> CheckAsync()
     {
         try
         {
-            using var release = JsonDocument.Parse(await Http.Client.GetStringAsync(Api));
-            var tag = release.RootElement.GetProperty("tag_name").GetString() ?? "";
+            var (tag, _) = await LatestAsync();
             return Newer(tag) is { } version
                 ? (version, $"Version {version} is available. You have {CurrentText}.")
                 : (null, $"You are up to date. You have {CurrentText}, the latest release is {tag}.");

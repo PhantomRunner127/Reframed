@@ -54,8 +54,9 @@ static partial class Sounds
 
         try
         {
-            if (OperatingSystem.IsWindows()) PlayOnWindows(file);
-            else if (Player is not null) Start(Player, file);
+            var quiet = Volume.Quieter(file);
+            if (OperatingSystem.IsWindows()) PlayOnWindows(quiet);
+            else if (Player is not null) Start(Player, quiet);
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException
                                       or DllNotFoundException) { }
@@ -64,7 +65,7 @@ static partial class Sounds
     static void PlayOnWindows(string file)
     {
         var alias = $"reframed{_count++}";
-        if (MciSend($"open \"{file}\" type waveaudio alias {alias}", IntPtr.Zero, 0, IntPtr.Zero) != 0) return;
+        if (MciSend($"open \"{file}\" type mpegvideo alias {alias}", IntPtr.Zero, 0, IntPtr.Zero) != 0) return;
         MciSend($"play {alias}", IntPtr.Zero, 0, IntPtr.Zero);
         Playing.Enqueue(alias);
         if (Playing.Count > 12) MciSend($"close {Playing.Dequeue()}", IntPtr.Zero, 0, IntPtr.Zero);

@@ -31,10 +31,23 @@ static partial class Readme
         .UseYamlFrontMatter()
         .Build();
     static readonly Dictionary<Uri, Bitmap?> Images = [];
+    static readonly MarkdownPipeline NotesPipeline = new MarkdownPipelineBuilder()
+        .UseAutoLinks()
+        .UseEmphasisExtras()
+        .UsePipeTables()
+        .UseTaskLists()
+        .UseSoftlineBreakAsHardlineBreak()
+        .Build();
     const int LargestImage = 12 * 1024 * 1024;
 
     [GeneratedRegex(@"^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(\.git)?(?:[/?#]|$)")]
     private static partial Regex Repository();
+
+    public static ReadmePage Notes(string markdown)
+    {
+        var address = new Uri(Updater.Releases);
+        return new ReadmePage(Markdown.ToHtml(markdown, NotesPipeline), address, address);
+    }
 
     public static (string Owner, string Name)? Parse(string? homepage)
     {
