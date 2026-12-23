@@ -30,6 +30,8 @@ If you added Reframed to Steam, also remove that shortcut from your library.
 
 ## Using mods
 
+Mods with GitHub releases are checked for new versions. When one is out, an **Updates** tab appears where you can update mods one at a time or all at once.
+
 Pick a mod and press **Install** or **Uninstall**. Reframed shows the commands before it runs them. Restart your Steam Frame afterwards, since most mods need it to work.
 
 Mods run commands with full access to your files, so only install ones you trust.

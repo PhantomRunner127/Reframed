@@ -13,7 +13,7 @@ namespace Reframed;
 
 public partial class MainWindow : Window
 {
-    const string AllMods = "All Mods", InstalledMods = "Installed";
+    const string AllMods = "All Mods", InstalledMods = "Installed", Updates = "Updates";
 
     readonly ModRunner _runner = new();
     readonly Dictionary<string, Bitmap> _art = [];
@@ -28,12 +28,11 @@ public partial class MainWindow : Window
     bool _uninstalling, _running, _loading, _closeWhenDone;
     Action _confirmed = () => { };
     Version? _update;
+    readonly Dictionary<string, string> _latest = [];
+    bool _checkingMods;
     string _section = "General";
-    bool _spaceHeld, _background;
-    long _lastWheel;
     string _updateMessage = "";
     readonly Preferences _preferences = Preferences.Load();
-    readonly Gamepad _gamepad = new();
 
     public MainWindow() : this([]) { }
 
@@ -47,11 +46,12 @@ public partial class MainWindow : Window
 
         _search.TextChanged += (_, _) => ShowTiles();
         Get<ScrollViewer>("Scroller").SizeChanged += (_, _) => SizeTiles();
-        OnClick("Refresh", async () => { await ReloadAsync(); await CheckForUpdateAsync(); });
+        OnClick("Refresh", async () => { await ReloadAsync(); await CheckModsAsync(); await CheckForUpdateAsync(); });
+        OnClick("UpdateMods", AskUpdateMods);
+        OnClick("UpdateAllMods", AskUpdateMods);
         OnClick("SettingsButton", OpenSettings);
         OnClick("SettingsDone", CloseSettings);
         OnClick("SoundsToggle", () => Toggle(() => _preferences.Sounds = !_preferences.Sounds));
-        OnClick("ControllerToggle", () => Toggle(() => _preferences.Controller = !_preferences.Controller));
         OnClick("UpdatesToggle", () => Toggle(() => _preferences.CheckUpdatesAtStartup = !_preferences.CheckUpdatesAtStartup));
         OnClick("CheckUpdates", async () => await CheckFromSettingsAsync());
         foreach (var name in Sections)
@@ -81,17 +81,12 @@ public partial class MainWindow : Window
         OnClick("Stop", _runner.Cancel);
         OnClick("Done", CloseConsole);
         AddHandler(KeyDownEvent, HandleKey, RoutingStrategies.Tunnel);
-        AddHandler(KeyUpEvent, HandleKeyUp, RoutingStrategies.Tunnel);
-        AddHandler(PointerWheelChangedEvent, HandleWheel, RoutingStrategies.Tunnel);
-        Activated += (_, _) => _background = false;
-        Deactivated += (_, _) => { _background = true; _spaceHeld = false; };
 
         Closing += (_, e) => e.Cancel = _running;
 
         if (OperatingSystem.IsLinux()) WindowState = WindowState.FullScreen;
 
         Sounds.Enabled = _preferences.Sounds;
-        DispatcherTimer.Run(() => { PollGamepad(); return true; }, TimeSpan.FromMilliseconds(16));
 
         var clock = Get<TextBlock>("Clock");
         clock.Text = DateTime.Now.ToString("HH:mm");
@@ -101,12 +96,16 @@ public partial class MainWindow : Window
         Opened += async (_, _) =>
         {
             await ReloadAsync();
-            if (_preferences.CheckUpdatesAtStartup) await CheckForUpdateAsync();
+            if (_preferences.CheckUpdatesAtStartup)
+            {
+                await CheckModsAsync();
+                await CheckForUpdateAsync();
+            }
             await ScreenshotIfAskedAsync(args);
         };
     }
 
-    static readonly string[] Sections = ["General", "Controller", "Updates"];
+    static readonly string[] Sections = ["General", "Updates"];
 
     T Get<T>(string name) where T : Control => this.FindControl<T>(name)!;
     void OnClick(string name, Action action) => Get<Button>(name).Click += (_, _) => action();
@@ -150,11 +149,48 @@ public partial class MainWindow : Window
         }
         _loading = false;
 
-        _tabs = [AllMods, InstalledMods, .. _catalog.Select(m => m.Category).Distinct().Order()];
+        RefreshLibrary();
+        FocusTile();
+    }
+
+    string Target(Mod mod) =>
+        _latest.TryGetValue(mod.Id, out var latest) && ModUpdates.IsNewer(latest, mod.Version) ? latest : mod.Version;
+
+    List<Mod> Outdated() => _catalog.Where(m => HasUpdate(m, _runner.InstalledVersion(m))).ToList();
+
+    void RefreshLibrary()
+    {
+        var outdated = Outdated();
+        _tabs = [AllMods, InstalledMods, .. outdated.Count > 0 ? new[] { Updates } : [],
+            .. _catalog.Select(m => m.Category).Distinct().Order()];
         if (!_tabs.Contains(_tab)) _tab = AllMods;
+
+        var button = Get<Button>("UpdateMods");
+        button.IsVisible = _tab == Updates;
+        button.Content = $"Update all ({outdated.Count})";
+
         ShowTabs();
         ShowTiles();
-        FocusTile();
+    }
+
+    async Task CheckModsAsync()
+    {
+        if (_checkingMods) return;
+        _checkingMods = true;
+        var checks = _catalog.Select(async mod => (mod.Id, Latest: await ModUpdates.LatestAsync(mod))).ToList();
+        foreach (var (id, latest) in await Task.WhenAll(checks))
+            if (latest is not null) _latest[id] = latest;
+        _checkingMods = false;
+
+        if (Get<Border>("Console").IsVisible || Get<Border>("Confirm").IsVisible) return;
+        if (Get<Grid>("SettingsScreen").IsVisible) ShowSettings();
+        else if (_open is { } open) OpenPage(open);
+        else
+        {
+            var hadTile = TileButtons.Any(t => t.IsFocused);
+            RefreshLibrary();
+            if (hadTile) FocusTile();
+        }
     }
 
     void ShowTabs()
@@ -173,7 +209,8 @@ public partial class MainWindow : Window
     object TabContent(string name)
     {
         var label = name.ToUpperInvariant();
-        var count = name == InstalledMods ? _catalog.Count(m => _runner.InstalledVersion(m) is not null) : 0;
+        var count = name == InstalledMods ? _catalog.Count(m => _runner.InstalledVersion(m) is not null)
+            : name == Updates ? Outdated().Count : 0;
         if (count == 0) return label;
         return new StackPanel
         {
@@ -184,7 +221,7 @@ public partial class MainWindow : Window
                 new TextBlock { Text = label, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center },
                 new Border
                 {
-                    Background = Brush.Parse("#2E6B30"),
+                    Background = Brush.Parse(name == Updates ? "#1A6FB0" : "#2E6B30"),
                     CornerRadius = new CornerRadius(11),
                     Padding = new Thickness(9, 2),
                     Child = new TextBlock { Text = count.ToString(), Foreground = Brushes.White, FontSize = 13 },
@@ -198,8 +235,7 @@ public partial class MainWindow : Window
         Sounds.Play(Sounds.Tab);
         _tab = name;
         _lastTile = null;
-        ShowTabs();
-        ShowTiles();
+        RefreshLibrary();
         FocusTile();
     }
 
@@ -213,7 +249,8 @@ public partial class MainWindow : Window
         {
             var installed = _runner.InstalledVersion(mod);
             if (_tab == InstalledMods && installed is null) continue;
-            if (_tab != AllMods && _tab != InstalledMods && mod.Category != _tab) continue;
+            if (_tab == Updates && !HasUpdate(mod, installed)) continue;
+            if (_tab != AllMods && _tab != InstalledMods && _tab != Updates && mod.Category != _tab) continue;
             if (!$"{mod.Name}\n{mod.Author}\n{mod.Summary}".Contains(query, StringComparison.OrdinalIgnoreCase))
                 continue;
 
@@ -256,8 +293,8 @@ public partial class MainWindow : Window
         }
     }
 
-    static bool HasUpdate(Mod mod, string? installed) =>
-        !string.IsNullOrEmpty(installed) && installed != mod.Version;
+    bool HasUpdate(Mod mod, string? installed) =>
+        !string.IsNullOrEmpty(installed) && ModUpdates.IsNewer(Target(mod), installed);
 
     void Feature(Mod mod)
     {
@@ -265,7 +302,7 @@ public partial class MainWindow : Window
         _featured = mod;
         var installed = _runner.InstalledVersion(mod);
         Get<TransitioningContentControl>("Featured").Content =
-            Visuals.Banner(mod, installed, HasUpdate(mod, installed), _art.GetValueOrDefault(mod.Id));
+            Visuals.Banner(mod with { Version = Target(mod) }, installed, HasUpdate(mod, installed), _art.GetValueOrDefault(mod.Id));
         Get<TransitioningContentControl>("Ambient").Content = Visuals.Ambient(mod);
     }
 
@@ -282,7 +319,7 @@ public partial class MainWindow : Window
         _open = mod;
         var installed = _runner.InstalledVersion(mod);
         Get<TextBlock>("DetailName").Text = mod.Name;
-        Get<TextBlock>("DetailByline").Text = $"{mod.Author}  ·  v{mod.Version}  ·  {mod.Category}"
+        Get<TextBlock>("DetailByline").Text = $"{mod.Author}  ·  v{Target(mod)}  ·  {mod.Category}"
             + (HasUpdate(mod, installed) ? $"  ·  installed: v{installed}" : installed is not null ? "  ·  installed" : "");
         Get<TextBlock>("DetailText").Text =
             string.IsNullOrWhiteSpace(mod.Description) ? mod.Summary : mod.Description;
@@ -306,7 +343,7 @@ public partial class MainWindow : Window
         _open = null;
         Get<Grid>("Details").IsVisible = false;
         Get<Grid>("Library").IsVisible = true;
-        ShowTiles();
+        RefreshLibrary();
         FocusTile();
     }
 
@@ -413,27 +450,12 @@ public partial class MainWindow : Window
             Get<StackPanel>("Section" + name).IsVisible = name == section;
             Get<Button>("Nav" + name).Classes.Set("selected", name == section);
         }
-        if (section == "Controller") ShowDevices();
-    }
-
-    void ShowDevices()
-    {
-        Get<TextBlock>("DeviceText").Text = OperatingSystem.IsLinux()
-            ? $"Gamepad devices found: {_gamepad.DeviceCount}. Press any button to test it."
-            : "Press any button or key to test it.";
-    }
-
-    void Report(string input)
-    {
-        Get<TextBlock>("LastInput").Text = $"Last input: {input}";
-        ShowDevices();
     }
 
     string[] SectionControls => _section switch
     {
         "General" => ["SoundsToggle", "RemoveApp"],
-        "Controller" => ["ControllerToggle"],
-        _ => ["CheckUpdates", "UpdatesToggle"],
+        _ => ["CheckUpdates", "UpdateAllMods", "UpdatesToggle"],
     };
 
     void CloseSettings()
@@ -457,10 +479,17 @@ public partial class MainWindow : Window
     void ShowSettings()
     {
         Get<Border>("SoundsToggleTrack").Classes.Set("on", _preferences.Sounds);
-        Get<Border>("ControllerToggleTrack").Classes.Set("on", _preferences.Controller);
         Get<Border>("UpdatesToggleTrack").Classes.Set("on", _preferences.CheckUpdatesAtStartup);
         Get<Button>("CheckUpdates").Content = _update is null ? "Check for updates" : $"Update to v{_update}";
         Get<TextBlock>("UpdateStatus").Text = _updateMessage;
+
+        var outdated = Outdated();
+        Get<TextBlock>("ModStatus").Text = outdated.Count == 0
+            ? "No mod updates found."
+            : $"Updates available: {string.Join(", ", outdated.Select(m => m.Name))}";
+        var all = Get<Button>("UpdateAllMods");
+        all.IsVisible = outdated.Count > 0;
+        all.Content = $"Update all ({outdated.Count})";
     }
 
     async Task CheckFromSettingsAsync()
@@ -472,6 +501,7 @@ public partial class MainWindow : Window
             return;
         }
         Get<TextBlock>("UpdateStatus").Text = "Checking...";
+        await CheckModsAsync();
         await CheckForUpdateAsync();
         ShowSettings();
     }
@@ -501,6 +531,39 @@ public partial class MainWindow : Window
         }, $"Updated Reframed to v{version}", "Updating Reframed failed");
     }
 
+    void AskUpdateMods()
+    {
+        var mods = Outdated();
+        if (mods.Count == 0) return;
+        _confirmed = async () => { Sounds.Play(Sounds.Launch); await RunModUpdatesAsync(mods); };
+        ShowConfirm($"Update {mods.Count} mod{(mods.Count == 1 ? "" : "s")}?",
+            "These commands will run on your headset. Only continue if you trust these mods.",
+            string.Join("\n\n", mods.Select(m =>
+                $"{m.Name}: {_runner.InstalledVersion(m)} to {Target(m)}\n{m.Install}")),
+            "Update all");
+    }
+
+    async Task RunModUpdatesAsync(List<Mod> mods)
+    {
+        await RunInConsoleAsync("Updating mods...", async write =>
+        {
+            var failed = new List<string>();
+            foreach (var mod in mods)
+            {
+                write($"\n== {mod.Name} ==\n");
+                bool ok;
+                try { ok = await _runner.RunAsync(mod with { Version = Target(mod) }, false, write); }
+                catch (Exception e) { ok = false; write($"\n{e.Message}\n"); }
+                if (!ok) failed.Add(mod.Name);
+                else if (!string.IsNullOrWhiteSpace(mod.After)) write($"\n{mod.After}\n");
+                if (_runner.Cancelled) return false;
+            }
+            if (failed.Count > 0) write($"\nFailed: {string.Join(", ", failed)}\n");
+            write("\nRestart your Steam Frame if a change does not work yet.\n");
+            return failed.Count == 0;
+        }, "Mods updated", "Some mods were not updated");
+    }
+
     async Task RunModAsync()
     {
         if (_open is not { } mod) return;
@@ -508,7 +571,7 @@ public partial class MainWindow : Window
         var verb = uninstall ? "Uninstalling" : "Installing";
         await RunInConsoleAsync($"{verb} {mod.Name}...", async write =>
         {
-            var ok = await _runner.RunAsync(mod, uninstall, write);
+            var ok = await _runner.RunAsync(mod with { Version = Target(mod) }, uninstall, write);
             if (ok && !string.IsNullOrWhiteSpace(mod.After)) write($"\n{mod.After}\n");
             if (ok) write("\nRestart your Steam Frame if the change does not work yet. Most of the time it needs it.\n");
             return ok;
@@ -576,83 +639,17 @@ public partial class MainWindow : Window
         Get<Border>("Console").IsVisible = false;
         Get<Grid>("Page").IsEnabled = true;
         if (_open is { } mod) OpenPage(mod);
-        else FocusTile();
+        else
+        {
+            RefreshLibrary();
+            FocusTile();
+        }
     }
 
-
-    static Key FromFrame(KeyEventArgs e) => e.PhysicalKey switch
-    {
-        PhysicalKey.W or PhysicalKey.Digit1 => Key.Up,
-        PhysicalKey.D or PhysicalKey.Digit2 => Key.Right,
-        PhysicalKey.S or PhysicalKey.Digit3 => Key.Down,
-        PhysicalKey.A or PhysicalKey.Digit4 => Key.Left,
-        PhysicalKey.E => Key.Escape,
-        PhysicalKey.F => Key.PageDown,
-        PhysicalKey.Tab => Key.F1,
-        _ => e.Key,
-    };
 
     void HandleKey(object? sender, KeyEventArgs e)
     {
-        Report($"key {e.Key}");
-        var typing = FocusManager?.GetFocusedElement() is TextBox;
-        if (!typing && e.Key == Key.Space)
-        {
-            e.Handled = true;
-            if (!_spaceHeld) PressFocused();
-            _spaceHeld = true;
-            return;
-        }
-        if (Navigate(typing ? e.Key : FromFrame(e))) e.Handled = true;
-    }
-
-    void HandleKeyUp(object? sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Space || !_spaceHeld) return;
-        _spaceHeld = false;
-        e.Handled = true;
-    }
-
-    void HandleWheel(object? sender, PointerWheelEventArgs e)
-    {
-        if (!OperatingSystem.IsLinux() || e.Delta.Y == 0) return;
-        Report(e.Delta.Y > 0 ? "right bumper (wheel up)" : "left bumper (wheel down)");
-        if (_open is not null || !Get<Grid>("Page").IsEnabled) return;
-        e.Handled = true;
-        if (Environment.TickCount64 - _lastWheel < 180) return;
-        _lastWheel = Environment.TickCount64;
-        Cycle(e.Delta.Y > 0 ? 1 : -1);
-    }
-
-    void PollGamepad()
-    {
-        var pressed = _gamepad.Poll();
-        if (!_preferences.Controller || _background) return;
-        foreach (var button in pressed)
-        {
-            Report($"gamepad {button}");
-            Press(button);
-        }
-    }
-
-    void Press(Pad button)
-    {
-        var key = button switch
-        {
-            Pad.Up => Key.Up, Pad.Down => Key.Down, Pad.Left => Key.Left, Pad.Right => Key.Right,
-            Pad.A => Key.Enter, Pad.B => Key.Escape, Pad.LB => Key.PageUp, Pad.RB => Key.PageDown, _ => Key.F1,
-        };
-        if (key == Key.Enter) PressFocused();
-        else Navigate(key);
-    }
-
-    void PressFocused()
-    {
-        if (Navigate(Key.Enter)) return;
-        if (FocusManager?.GetFocusedElement() is Button { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } focused)
-            focused.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        else if (!Get<Border>("Console").IsVisible && _open is null)
-            FocusTile();
+        if (Navigate(e.Key)) e.Handled = true;
     }
 
     bool Navigate(Key key)
@@ -678,7 +675,7 @@ public partial class MainWindow : Window
         }
         if (Get<Grid>("SettingsScreen").IsVisible)
         {
-            var nav = Visible("NavGeneral", "NavController", "NavUpdates", "SettingsDone").ToList();
+            var nav = Visible("NavGeneral", "NavUpdates", "SettingsDone").ToList();
             var inNav = nav.Any(b => b.IsFocused);
             if (key == Key.F1 || (key == Key.Escape && inNav)) CloseSettings();
             else if (key == Key.Escape || (key == Key.Left && !inNav)) FocusButton("Nav" + _section);
@@ -715,7 +712,7 @@ public partial class MainWindow : Window
             return true;
         }
 
-        var header = Visible("UpdateApp", "Refresh", "SettingsButton", "Quit").ToList();
+        var header = Visible("UpdateMods", "UpdateApp", "Refresh", "SettingsButton", "Quit").ToList();
         if (header.Any(b => b.IsFocused))
         {
             if (key is Key.Left or Key.Right) MoveFocus(header, step);
@@ -729,7 +726,7 @@ public partial class MainWindow : Window
         switch (key)
         {
             case Key.Q or Key.PageUp: Cycle(-1); break;
-            case Key.PageDown: Cycle(1); break;
+            case Key.E or Key.PageDown: Cycle(1); break;
             case Key.Left: MoveFocus(tiles, -1); break;
             case Key.Right: MoveFocus(tiles, 1); break;
             case Key.Up when tiles.FindIndex(t => t.IsFocused) < perRow:

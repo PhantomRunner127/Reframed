@@ -53,6 +53,8 @@
         <Grid x:Name="Library" RowDefinitions="Auto,Auto,*">
           <Panel>
             <StackPanel x:Name="Tabs" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6" />
+            <Button x:Name="UpdateMods" Classes="green" IsVisible="False" MinHeight="44"
+                    HorizontalAlignment="Left" Margin="32,0,0,0" />
             <Button x:Name="UpdateApp" Classes="green" IsVisible="False" MinHeight="44"
                     HorizontalAlignment="Right" Margin="0,0,32,0" />
           </Panel>
@@ -94,34 +96,17 @@
         </Grid>
       </Panel>
 
-      <Border Grid.Row="2" Background="#111215" Padding="28,10">
-        <Grid ColumnDefinitions="Auto,*,Auto">
-          <StackPanel Orientation="Horizontal">
-            <Border Classes="hint pill" Margin="0,0,10,0"><TextBlock Text="MENU" /></Border>
-            <TextBlock Classes="hintlabel" Text="SETTINGS" />
-          </StackPanel>
-          <TextBlock x:Name="StatusLine" Grid.Column="1" Margin="28,0,0,0" VerticalAlignment="Center"
-                     Foreground="#6B7785" TextTrimming="CharacterEllipsis" />
-          <StackPanel Grid.Column="2" Orientation="Horizontal">
-            <Border Classes="hint pill"><TextBlock Text="LB" /></Border>
-            <Border Classes="hint pill" Margin="4,0,10,0"><TextBlock Text="RB" /></Border>
-            <TextBlock Classes="hintlabel" Text="TABS" />
-            <Border Classes="hint"><TextBlock Text="A" /></Border>
-            <TextBlock Classes="hintlabel" Text="SELECT" />
-            <Border Classes="hint"><TextBlock Text="B" /></Border>
-            <TextBlock Classes="hintlabel" Text="BACK" />
-          </StackPanel>
-        </Grid>
+      <Border Grid.Row="2" Background="#111215" Padding="28,12">
+        <TextBlock x:Name="StatusLine" Foreground="#6B7785" TextTrimming="CharacterEllipsis" />
       </Border>
     </Grid>
 
-    <Grid x:Name="SettingsScreen" Background="#1B1D22" IsVisible="False" RowDefinitions="*,Auto">
+    <Grid x:Name="SettingsScreen" Background="#1B1D22" IsVisible="False">
       <Grid ColumnDefinitions="300,*">
         <DockPanel Background="#2A2D33">
           <Button x:Name="SettingsDone" DockPanel.Dock="Bottom" Classes="nav" Content="Back" Margin="0,0,0,12" />
           <StackPanel Margin="0,48,0,0">
             <Button x:Name="NavGeneral" Classes="nav" Content="General" />
-            <Button x:Name="NavController" Classes="nav" Content="Controller" />
             <Button x:Name="NavUpdates" Classes="nav" Content="Updates" />
           </StackPanel>
         </DockPanel>
@@ -152,40 +137,30 @@
               </Border>
             </StackPanel>
 
-            <StackPanel x:Name="SectionController" Spacing="4">
-              <Button x:Name="ControllerToggle" Classes="row">
-                <Grid ColumnDefinitions="*,Auto">
-                  <StackPanel VerticalAlignment="Center" Spacing="4">
-                    <TextBlock Classes="rowtitle" Text="Gamepad devices" />
-                    <TextBlock Classes="rowtext" Text="Read controllers directly, for the Gamepad controller layout" />
-                  </StackPanel>
-                  <Border x:Name="ControllerToggleTrack" Grid.Column="1" Classes="track"><Border Classes="knob" /></Border>
-                </Grid>
-              </Button>
-              <TextBlock Classes="heading" Text="Test" />
-              <Border Classes="row">
-                <StackPanel Spacing="4">
-                  <TextBlock x:Name="LastInput" Classes="rowtitle" />
-                  <TextBlock x:Name="DeviceText" Classes="rowtext" />
-                </StackPanel>
-              </Border>
-            </StackPanel>
-
             <StackPanel x:Name="SectionUpdates" Spacing="4">
               <Border Classes="row">
                 <Grid ColumnDefinitions="*,Auto">
                   <StackPanel VerticalAlignment="Center" Spacing="4" Margin="0,0,16,0">
-                    <TextBlock Classes="rowtitle" Text="Software updates" />
+                    <TextBlock Classes="rowtitle" Text="Reframed" />
                     <TextBlock x:Name="UpdateStatus" Classes="rowtext" />
                   </StackPanel>
                   <Button x:Name="CheckUpdates" Grid.Column="1" MinWidth="240" />
+                </Grid>
+              </Border>
+              <Border Classes="row">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel VerticalAlignment="Center" Spacing="4" Margin="0,0,16,0">
+                    <TextBlock Classes="rowtitle" Text="Mods" />
+                    <TextBlock x:Name="ModStatus" Classes="rowtext" />
+                  </StackPanel>
+                  <Button x:Name="UpdateAllMods" Grid.Column="1" MinWidth="240" />
                 </Grid>
               </Border>
               <Button x:Name="UpdatesToggle" Classes="row">
                 <Grid ColumnDefinitions="*,Auto">
                   <StackPanel VerticalAlignment="Center" Spacing="4">
                     <TextBlock Classes="rowtitle" Text="Check at startup" />
-                    <TextBlock Classes="rowtext" Text="Look for a new version when Reframed opens" />
+                    <TextBlock Classes="rowtext" Text="Look for new versions of Reframed and your mods when it opens" />
                   </StackPanel>
                   <Border x:Name="UpdatesToggleTrack" Grid.Column="1" Classes="track"><Border Classes="knob" /></Border>
                 </Grid>
@@ -195,14 +170,6 @@
         </ScrollViewer>
       </Grid>
 
-      <Border Grid.Row="1" Background="#111215" Padding="28,10">
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-          <Border Classes="hint"><TextBlock Text="A" /></Border>
-          <TextBlock Classes="hintlabel" Text="SELECT" />
-          <Border Classes="hint"><TextBlock Text="B" /></Border>
-          <TextBlock Classes="hintlabel" Text="BACK" />
-        </StackPanel>
-      </Border>
     </Grid>
 
     <Border x:Name="Confirm" Background="#D9000000" IsVisible="False">

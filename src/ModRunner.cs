@@ -16,6 +16,8 @@ public sealed partial class ModRunner
     Process? _process;
     bool _cancelled;
 
+    public bool Cancelled => _cancelled;
+
     string Marker(Mod mod) => Path.Combine(_state, mod.Id);
 
     public string? InstalledVersion(Mod mod)

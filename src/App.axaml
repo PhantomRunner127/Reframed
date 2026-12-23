@@ -87,32 +87,6 @@
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="CornerRadius" Value="3" />
     </Style>
-    <Style Selector="Border.hint">
-      <Setter Property="Background" Value="#FFFFFF" />
-      <Setter Property="CornerRadius" Value="13" />
-      <Setter Property="Width" Value="26" />
-      <Setter Property="Height" Value="26" />
-      <Setter Property="Margin" Value="0,0,8,0" />
-    </Style>
-    <Style Selector="Border.hint.pill">
-      <Setter Property="Width" Value="NaN" />
-      <Setter Property="MinWidth" Value="34" />
-      <Setter Property="Padding" Value="10,0" />
-    </Style>
-    <Style Selector="Border.hint > TextBlock">
-      <Setter Property="Foreground" Value="#0E141B" />
-      <Setter Property="FontWeight" Value="Black" />
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="HorizontalAlignment" Value="Center" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="TextBlock.hintlabel">
-      <Setter Property="FontWeight" Value="Bold" />
-      <Setter Property="FontSize" Value="14" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="Margin" Value="0,0,22,0" />
-    </Style>
-
     <Style Selector="Button.nav">
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Left" />

@@ -38,19 +38,6 @@ Windows shows the icon on the `.exe` automatically. On the Frame, run this once 
 That adds a menu entry with the icon in Desktop Mode. You can right-click it there and choose
 "Add to Steam". If the Steam library shows no icon, pick `icon.png` in the shortcut's properties.
 
-## Controller
-
-The app is driven by keys, so in the Steam library open the shortcut's controller settings and map:
-
-| Controller | Key |
-|---|---|
-| D-pad | Arrow keys |
-| A | Enter |
-| B | Escape |
-| LB / RB | Q / E |
-
-Pointing and clicking works without any mapping.
-
 ## Add a mod
 
 Put a `.json` file in `mods/`:
