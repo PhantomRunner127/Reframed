@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -22,7 +23,7 @@ public partial class MainWindow : Window
     string _tab = AllMods;
     Mod? _open;
     Mod? _lastTile;
-    bool _uninstalling, _running, _loading;
+    bool _uninstalling, _removingApp, _running, _loading;
 
     public MainWindow() : this([]) { }
 
@@ -44,7 +45,8 @@ public partial class MainWindow : Window
                 await Launcher.LaunchUriAsync(uri);
         });
         OnClick("Cancel", CloseConfirm);
-        OnClick("Run", async () => await RunAsync());
+        OnClick("Run", async () => { if (_removingApp) RemoveSelf(); else await RunAsync(); });
+        OnClick("RemoveApp", AskRemoveApp);
         OnClick("Yes", () => _runner.Send("y"));
         OnClick("No", () => _runner.Send("n"));
         OnClick("Send", SendInput);
@@ -259,8 +261,18 @@ public partial class MainWindow : Window
     {
         if (_open is not { } mod) return;
         _uninstalling = uninstall;
-        Get<TextBlock>("ConfirmTitle").Text = $"{(uninstall ? "Uninstall" : "Install")} {mod.Name}?";
-        Get<TextBlock>("ConfirmScript").Text = uninstall ? mod.Uninstall : mod.Install;
+        _removingApp = false;
+        ShowConfirm($"{(uninstall ? "Uninstall" : "Install")} {mod.Name}?",
+            "These commands will run on your headset. Only continue if you trust this mod.",
+            uninstall ? mod.Uninstall : mod.Install, "Run");
+    }
+
+    void ShowConfirm(string title, string note, string details, string action)
+    {
+        Get<TextBlock>("ConfirmTitle").Text = title;
+        Get<TextBlock>("ConfirmNote").Text = note;
+        Get<TextBlock>("ConfirmScript").Text = details;
+        Get<Button>("Run").Content = action;
         Get<Grid>("Page").IsEnabled = false;
         Get<Border>("Confirm").IsVisible = true;
         Dispatcher.UIThread.Post(() => Get<Button>("Cancel").Focus(NavigationMethod.Directional),
@@ -271,7 +283,45 @@ public partial class MainWindow : Window
     {
         Get<Border>("Confirm").IsVisible = false;
         Get<Grid>("Page").IsEnabled = true;
-        Get<Button>("Install").Focus(NavigationMethod.Directional);
+        if (_open is null) FocusTile();
+        else Get<Button>("Install").Focus(NavigationMethod.Directional);
+    }
+
+    void AskRemoveApp()
+    {
+        _removingApp = true;
+        var installed = _catalog.Where(m => _runner.InstalledVersion(m) is not null).Select(m => m.Name).ToList();
+        var mods = installed.Count == 0
+            ? "Mods you installed are not removed."
+            : $"These mods stay installed: {string.Join(", ", installed)}. To remove them, cancel and uninstall them first.";
+        ShowConfirm("Remove Reframed?", mods,
+            "Removes the app, its menu entry and its saved data.\n\nIf you added Reframed to Steam, remove that shortcut from your library yourself.",
+            "Remove");
+    }
+
+    void RemoveSelf()
+    {
+        if (ModRunner.Preview)
+        {
+            CloseConfirm();
+            SetStatus("Preview mode: nothing was removed");
+            return;
+        }
+        try
+        {
+            var script = Path.Combine(AppContext.BaseDirectory, "uninstall.sh");
+            var info = new ProcessStartInfo("sh") { WorkingDirectory = "/" };
+            info.ArgumentList.Add(script);
+            using var process = Process.Start(info)!;
+            process.WaitForExit();
+            if (process.ExitCode != 0) throw new InvalidOperationException("the uninstall script failed");
+            Close();
+        }
+        catch (Exception e)
+        {
+            CloseConfirm();
+            SetStatus($"Could not remove Reframed: {e.Message}");
+        }
     }
 
     async Task RunAsync()
@@ -411,7 +461,8 @@ public partial class MainWindow : Window
         if (i < 0 || i + 1 >= args.Length) return;
         var view = Array.IndexOf(args, "--view") is var v and >= 0 && v + 1 < args.Length ? args[v + 1] : "";
 
-        if (view != "" && ModRunner.Preview && _catalog.FirstOrDefault() is { } mod)
+        if (view == "remove") AskRemoveApp();
+        else if (view != "" && ModRunner.Preview && _catalog.FirstOrDefault() is { } mod)
         {
             OpenPage(mod);
             if (view is "confirm" or "console") Ask(uninstall: false);

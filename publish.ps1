@@ -10,7 +10,7 @@ foreach ($rid in $Targets) {
     Remove-Item (Join-Path $out '*.pdb')
 
     if ($rid -eq 'linux-arm64') {
-        Copy-Item (Join-Path $PSScriptRoot 'add-to-menu.sh'), (Join-Path $PSScriptRoot 'src\Assets\icon.png') $out
+        Copy-Item (Join-Path $PSScriptRoot 'add-to-menu.sh'), (Join-Path $PSScriptRoot 'uninstall.sh'), (Join-Path $PSScriptRoot 'src\Assets\icon.png') $out
         & "$env:SystemRoot\System32\tar.exe" -czf (Join-Path $PSScriptRoot 'dist\Reframed-linux-arm64.tar.gz') -C $out .
         if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
     }

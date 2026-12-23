@@ -7,12 +7,13 @@
   <Panel>
     <Grid x:Name="Page" RowDefinitions="Auto,*,Auto">
 
-      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="32,14">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" Margin="32,14">
         <TextBlock Text="REFRAMED" FontSize="22" FontWeight="Bold" LetterSpacing="3" VerticalAlignment="Center" />
-        <TextBox x:Name="Search" Grid.Column="1" Width="420" PlaceholderText="Search mods" />
+        <TextBox x:Name="Search" Grid.Column="1" Width="300" PlaceholderText="Search mods" />
         <Button x:Name="Refresh" Grid.Column="2" Content="Refresh" MinHeight="44" Margin="0,0,12,0" />
-        <Button x:Name="Quit" Grid.Column="3" Content="Exit" MinHeight="44" Margin="0,0,20,0" />
-        <TextBlock x:Name="Clock" Grid.Column="4" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <Button x:Name="RemoveApp" Grid.Column="3" Content="Remove app" MinHeight="44" Margin="0,0,12,0" />
+        <Button x:Name="Quit" Grid.Column="4" Content="Exit" MinHeight="44" Margin="0,0,20,0" />
+        <TextBlock x:Name="Clock" Grid.Column="5" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
       </Grid>
 
       <Panel Grid.Row="1">
@@ -73,8 +74,7 @@
               VerticalAlignment="Center" HorizontalAlignment="Center">
         <Grid RowDefinitions="Auto,Auto,*,Auto">
           <TextBlock x:Name="ConfirmTitle" FontSize="28" FontWeight="Bold" />
-          <TextBlock Grid.Row="1" Margin="0,8,0,16" Foreground="#C6D4DF" TextWrapping="Wrap"
-                     Text="These commands will run on your headset. Only continue if you trust this mod." />
+          <TextBlock x:Name="ConfirmNote" Grid.Row="1" Margin="0,8,0,16" Foreground="#C6D4DF" TextWrapping="Wrap" />
           <Border Grid.Row="2" Background="#0E141B" Padding="14">
             <ScrollViewer>
               <TextBlock x:Name="ConfirmScript" FontFamily="Consolas, DejaVu Sans Mono, monospace"
