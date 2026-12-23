@@ -1,0 +1,31 @@
+{
+  "id": "full-keyboard",
+  "name": "Full Keyboard",
+  "author": "TaiKeid",
+  "version": "0.21.0",
+  "category": "Utilities",
+  "summary": "A full size VR keyboard with Ctrl, Alt, F keys, swipe typing and dictation.",
+  "description": "A replacement for the built in VR keyboard, in 47 languages. No admin password is needed.\n\nAfter installing, open Full Keyboard from the application menu and turn on Replace native keyboard in its settings if you want it to take over. To update, quit Full Keyboard first, or use the update button in its own settings.",
+  "homepage": "https://github.com/TaiKeid/steam-frame-full-keyboard",
+  "check": "~/.local/share/framekeyboard/current",
+  "gradient": [
+    "#3D5A99",
+    "#16213F"
+  ],
+  "install": [
+    "work=$(mktemp -d)",
+    "cd \"$work\"",
+    "base=https://github.com/TaiKeid/steam-frame-full-keyboard/releases/latest/download",
+    "curl -fsSLO \"$base/SHA256SUMS\"",
+    "name=$(grep -om1 'framekeyboard-[0-9.]*-aarch64\\.tar\\.gz' SHA256SUMS)",
+    "curl -fL --progress-bar -O \"$base/$name\"",
+    "sha256sum -c --ignore-missing SHA256SUMS",
+    "tar -xzf \"$name\"",
+    "bash \"${name%.tar.gz}/install.sh\"",
+    "cd ~",
+    "rm -rf \"$work\""
+  ],
+  "uninstall": [
+    "bash ~/.local/share/framekeyboard/current/uninstall.sh"
+  ]
+}

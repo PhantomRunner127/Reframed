@@ -1,0 +1,22 @@
+{
+  "id": "heyframe",
+  "name": "Hey Frame",
+  "author": "SteamFlowYT",
+  "version": "0.6.3",
+  "category": "Utilities",
+  "summary": "Offline voice commands for recording, screenshots, timers and more.",
+  "description": "Say Hey Frame to control recordings, take screenshots, check the battery and set timers. Speech runs on the headset. The microphone stays off until you turn it on.\n\nThis also installs SteamFlow Recorder by the same author, which Hey Frame uses for recording and its dashboard tab. It may ask for your admin password. Stop any SteamFlow recording before updating.\n\nUninstall removes Hey Frame only and keeps SteamFlow Recorder.",
+  "homepage": "https://github.com/SteamFlowYT/HeyFrame",
+  "check": "~/.local/share/hey-frame-v3",
+  "gradient": [
+    "#B5651D",
+    "#3F2008"
+  ],
+  "install": [
+    "curl -fsSL https://raw.githubusercontent.com/SteamFlowYT/SFRecorder/main/steamflow-bootstrap.sh | bash",
+    "curl -fsSL https://raw.githubusercontent.com/SteamFlowYT/HeyFrame/main/steamflow-bootstrap.sh | bash"
+  ],
+  "uninstall": [
+    "bash ~/.local/share/hey-frame-v3/uninstall.sh"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "framemate",
+  "name": "FrameMate",
+  "author": "nailuj05",
+  "version": "0.5.0",
+  "category": "Utilities",
+  "summary": "Companion app that links your Android phone to the headset.",
+  "description": "Mirror the headset to your phone, get phone notifications in VR and check battery and downloads. You need an Android phone on the same network, with the FrameMate app from the project page.\n\nThe first install downloads about 270 MB. A pairing code appears at the end of the install log: scan it, or type the fields into the phone app. Treat it like a password.",
+  "homepage": "https://github.com/nailuj05/framemate",
+  "check": "~/.local/share/flatpak/app/dev.framemate.Agent",
+  "gradient": [
+    "#1F7A5C",
+    "#0C3226"
+  ],
+  "install": [
+    "curl -LsSf https://raw.githubusercontent.com/nailuj05/framemate/main/scripts/install.sh | sh"
+  ],
+  "uninstall": [
+    "curl -LsSf https://raw.githubusercontent.com/nailuj05/framemate/main/scripts/install.sh | sh -s -- uninstall"
+  ]
+}
