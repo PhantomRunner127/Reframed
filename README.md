@@ -7,12 +7,12 @@ A mod browser and installer for Steam Frame.
 On your Steam Frame, switch to Desktop Mode, open a terminal (Konsole) and run:
 
 ```sh
-mkdir -p ~/Reframed && curl -fL https://github.com/PhantomRunner127/Frame-Mod-Manager/releases/latest/download/Reframed-linux-arm64.tar.gz | tar -xz -C ~/Reframed && sh ~/Reframed/add-to-menu.sh
+mkdir -p ~/Reframed && curl -fL https://github.com/PhantomRunner127/Reframed/releases/latest/download/Reframed-linux-arm64.tar.gz | tar -xz -C ~/Reframed && sh ~/Reframed/add-to-menu.sh
 ```
 
 Reframed is now in the application menu. To open it from your Steam library too, right-click it there and choose **Add to Steam**.
 
-Run the same command again to update.
+When a new version is out, an **Update** button appears in Reframed. Press it, then close and reopen the app. Running the install command again also updates it.
 
 ## Uninstall
 
@@ -34,7 +34,7 @@ Mods run commands with full access to your files, so only install ones you trust
 
 ## Upload a mod
 
-1. Open the [Submit a mod form](https://github.com/PhantomRunner127/Frame-Mod-Manager/issues/new?template=submit-mod.yml). You need a GitHub account.
+1. Open the [Submit a mod form](https://github.com/PhantomRunner127/Reframed/issues/new?template=submit-mod.yml). You need a GitHub account.
 2. Fill in the name, description, install commands and, if you have them, uninstall commands and a cover image.
 3. An automatic check comments on your issue if something needs fixing. Edit the issue to run it again.
 4. A maintainer reviews the commands. Once approved, your mod appears in Reframed after a **Refresh**.

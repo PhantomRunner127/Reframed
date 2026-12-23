@@ -23,7 +23,9 @@ public partial class MainWindow : Window
     string _tab = AllMods;
     Mod? _open;
     Mod? _lastTile;
-    bool _uninstalling, _removingApp, _running, _loading;
+    bool _uninstalling, _running, _loading, _closeWhenDone;
+    Action _confirmed = () => { };
+    Version? _update;
 
     public MainWindow() : this([]) { }
 
@@ -34,7 +36,7 @@ public partial class MainWindow : Window
         _input = Get<TextBox>("Input");
 
         _search.TextChanged += (_, _) => ShowTiles();
-        OnClick("Refresh", async () => await ReloadAsync());
+        OnClick("Refresh", async () => { await ReloadAsync(); await CheckForUpdateAsync(); });
         OnClick("Quit", Close);
         OnClick("Back", ClosePage);
         OnClick("Install", () => Ask(uninstall: false));
@@ -45,7 +47,8 @@ public partial class MainWindow : Window
                 await Launcher.LaunchUriAsync(uri);
         });
         OnClick("Cancel", CloseConfirm);
-        OnClick("Run", async () => { if (_removingApp) RemoveSelf(); else await RunAsync(); });
+        OnClick("Run", () => _confirmed());
+        OnClick("UpdateApp", AskUpdate);
         OnClick("RemoveApp", AskRemoveApp);
         OnClick("Yes", () => _runner.Send("y"));
         OnClick("No", () => _runner.Send("n"));
@@ -66,6 +69,7 @@ public partial class MainWindow : Window
         Opened += async (_, _) =>
         {
             await ReloadAsync();
+            await CheckForUpdateAsync();
             await ScreenshotIfAskedAsync(args);
         };
     }
@@ -261,7 +265,7 @@ public partial class MainWindow : Window
     {
         if (_open is not { } mod) return;
         _uninstalling = uninstall;
-        _removingApp = false;
+        _confirmed = async () => await RunModAsync();
         ShowConfirm($"{(uninstall ? "Uninstall" : "Install")} {mod.Name}?",
             "These commands will run on your headset. Only continue if you trust this mod.",
             uninstall ? mod.Uninstall : mod.Install, "Run");
@@ -289,7 +293,7 @@ public partial class MainWindow : Window
 
     void AskRemoveApp()
     {
-        _removingApp = true;
+        _confirmed = RemoveSelf;
         var installed = _catalog.Where(m => _runner.InstalledVersion(m) is not null).Select(m => m.Name).ToList();
         var mods = installed.Count == 0
             ? "Mods you installed are not removed."
@@ -324,18 +328,62 @@ public partial class MainWindow : Window
         }
     }
 
-    async Task RunAsync()
+    async Task CheckForUpdateAsync()
     {
-        if (_running || _open is not { } mod) return;
+        _update = await Updater.CheckAsync();
+        var button = Get<Button>("UpdateApp");
+        button.IsVisible = _update is not null;
+        button.Content = $"Update to v{_update}";
+    }
+
+    void AskUpdate()
+    {
+        if (_update is not { } version) return;
+        _confirmed = async () => await RunUpdateAsync(version);
+        ShowConfirm($"Update Reframed to v{version}?",
+            $"You have v{Updater.CurrentText}. Your installed mods are not changed.",
+            $"Downloads and installs the latest release.\n\nRelease notes: {Updater.Releases}",
+            "Update");
+    }
+
+    async Task RunUpdateAsync(Version version)
+    {
+        await RunInConsoleAsync("Updating Reframed...", async write =>
+        {
+            var ok = await _runner.RunScriptAsync("reframed-update", Updater.Command, write);
+            _closeWhenDone = ok && !ModRunner.Preview;
+            if (_closeWhenDone) write("\nClose Reframed, then open it again to use the new version.\n");
+            return ok;
+        }, $"Updated Reframed to v{version}", "Updating Reframed failed");
+    }
+
+    async Task RunModAsync()
+    {
+        if (_open is not { } mod) return;
+        var uninstall = _uninstalling;
+        var verb = uninstall ? "Uninstalling" : "Installing";
+        await RunInConsoleAsync($"{verb} {mod.Name}...", async write =>
+        {
+            var ok = await _runner.RunAsync(mod, uninstall, write);
+            if (ok && !string.IsNullOrWhiteSpace(mod.After)) write($"\n{mod.After}\n");
+            if (ok) write("\nRestart your Steam Frame if the change does not work yet. Most of the time it needs it.\n");
+            return ok;
+        }, $"{(uninstall ? "Uninstalled" : "Installed")} {mod.Name}", $"{verb} {mod.Name} failed");
+    }
+
+    async Task RunInConsoleAsync(string running, Func<Action<string>, Task<bool>> work, string succeeded, string failed)
+    {
+        if (_running) return;
         _running = true;
-        var verb = _uninstalling ? "Uninstalling" : "Installing";
+        _closeWhenDone = false;
         var log = new Log();
         var title = Get<TextBlock>("ConsoleTitle");
         var text = Get<SelectableTextBlock>("LogText");
         var scroll = Get<ScrollViewer>("LogScroll");
 
-        title.Text = $"{verb} {mod.Name}...";
+        title.Text = running;
         text.Text = "";
+        Get<Grid>("Page").IsEnabled = false;
         Get<Border>("Confirm").IsVisible = false;
         Get<Border>("Console").IsVisible = true;
         Get<Grid>("InputRow").IsVisible = !ModRunner.Preview;
@@ -353,19 +401,15 @@ public partial class MainWindow : Window
         });
 
         bool ok;
-        try { ok = await _runner.RunAsync(mod, _uninstalling, Write); }
+        try { ok = await work(Write); }
         catch (Exception e) { ok = false; Write($"\n{e.Message}\n"); }
 
         _running = false;
-        title.Text = ok
-            ? $"{(_uninstalling ? "Uninstalled" : "Installed")} {mod.Name}"
-              + (ModRunner.Preview ? " (preview)" : "")
-            : $"{verb} {mod.Name} failed";
-        if (ok && !string.IsNullOrWhiteSpace(mod.After)) Write($"\n{mod.After}\n");
-        if (ok) Write("\nRestart your Steam Frame if the change does not work yet. Most of the time it needs it.\n");
+        title.Text = ok ? succeeded + (ModRunner.Preview ? " (preview)" : "") : failed;
         Get<Grid>("InputRow").IsVisible = false;
         Get<Button>("Stop").IsVisible = false;
         var done = Get<Button>("Done");
+        done.Content = _closeWhenDone ? "Close Reframed" : "Done";
         done.IsVisible = true;
         Dispatcher.UIThread.Post(() => done.Focus(NavigationMethod.Directional), DispatcherPriority.Background);
     }
@@ -378,9 +422,15 @@ public partial class MainWindow : Window
 
     void CloseConsole()
     {
+        if (_closeWhenDone)
+        {
+            Close();
+            return;
+        }
         Get<Border>("Console").IsVisible = false;
         Get<Grid>("Page").IsEnabled = true;
         if (_open is { } mod) OpenPage(mod);
+        else FocusTile();
     }
 
 
@@ -466,7 +516,7 @@ public partial class MainWindow : Window
         {
             OpenPage(mod);
             if (view is "confirm" or "console") Ask(uninstall: false);
-            if (view == "console") await RunAsync();
+            if (view == "console") await RunModAsync();
         }
         await Task.Delay(1000);
 

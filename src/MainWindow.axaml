@@ -18,7 +18,11 @@
 
       <Panel Grid.Row="1">
         <Grid x:Name="Library" RowDefinitions="Auto,*">
-          <StackPanel x:Name="Tabs" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6" />
+          <Panel>
+            <StackPanel x:Name="Tabs" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6" />
+            <Button x:Name="UpdateApp" Classes="green" IsVisible="False" MinHeight="44"
+                    HorizontalAlignment="Right" Margin="0,0,32,0" />
+          </Panel>
           <ScrollViewer x:Name="Scroller" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
             <WrapPanel x:Name="Tiles" Margin="30,12" />
           </ScrollViewer>

@@ -30,24 +30,7 @@ public sealed partial class ModRunner
 
     public async Task<bool> RunAsync(Mod mod, bool uninstall, Action<string> output)
     {
-        _cancelled = false;
-        var commands = uninstall ? mod.Uninstall : mod.Install;
-        Directory.CreateDirectory(_state);
-
-        bool ok;
-        if (Preview)
-        {
-            output("PREVIEW: this is not a Steam Frame, so nothing is executed.\n\n");
-            foreach (var line in commands.Split('\n'))
-            {
-                if (_cancelled) break;
-                output($"$ {line}\n");
-                await Task.Delay(150);
-            }
-            ok = !_cancelled;
-        }
-        else ok = await ExecuteAsync(mod, commands, output);
-
+        var ok = await RunScriptAsync(mod.Id, uninstall ? mod.Uninstall : mod.Install, output);
         if (ok)
         {
             if (uninstall) File.Delete(Marker(mod));
@@ -56,9 +39,25 @@ public sealed partial class ModRunner
         return ok;
     }
 
-    async Task<bool> ExecuteAsync(Mod mod, string commands, Action<string> output)
+    public async Task<bool> RunScriptAsync(string id, string commands, Action<string> output)
     {
-        var script = Path.Combine(_state, $".{mod.Id}.sh");
+        _cancelled = false;
+        Directory.CreateDirectory(_state);
+        if (!Preview) return await ExecuteAsync(id, commands, output);
+
+        output("PREVIEW: this is not a Steam Frame, so nothing is executed.\n\n");
+        foreach (var line in commands.Split('\n'))
+        {
+            if (_cancelled) break;
+            output($"$ {line}\n");
+            await Task.Delay(150);
+        }
+        return !_cancelled;
+    }
+
+    async Task<bool> ExecuteAsync(string id, string commands, Action<string> output)
+    {
+        var script = Path.Combine(_state, $".{id}.sh");
         await File.WriteAllTextAsync(script, $"set -e -o pipefail\ncd ~\n{commands}\n");
 
         var info = new ProcessStartInfo("script")

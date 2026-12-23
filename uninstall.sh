@@ -9,6 +9,6 @@ fi
 rm -f "$data/applications/reframed.desktop"
 rm -rf "$data/Reframed/installed" "$data/Reframed/preview" "$HOME/.net/Reframed"
 rmdir "$data/Reframed" 2>/dev/null || true
-rm -f "$dir/Reframed" "$dir/add-to-menu.sh" "$dir/icon.png" "$dir/settings.json" "$dir/mods/"*.json "$dir/uninstall.sh"
+rm -f "$dir/Reframed" "$dir/add-to-menu.sh" "$dir/icon.png" "$dir/settings.json" "$dir/mods/"*.json "$dir/uninstall.sh" "$dir/update.sh"
 rmdir "$dir/mods" "$dir" 2>/dev/null || true
 echo "Reframed was removed."

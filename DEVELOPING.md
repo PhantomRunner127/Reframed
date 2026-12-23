@@ -10,6 +10,14 @@ A mod browser and installer for Steam Frame. It also runs on Windows for testing
 
     .\publish.ps1
 
+## Release a new version
+
+1. Raise `<Version>` in `src/Reframed.csproj`.
+2. Run `.\publish.ps1 -Targets linux-arm64`.
+3. Make a GitHub release tagged `v` plus that version, such as `v0.2.0`, and attach `dist\Reframed-linux-arm64.tar.gz`.
+
+Installed copies compare the tag of the latest release with their own version.
+
 ## Put it on the Steam Frame
 
 1. Copy `dist\Reframed-linux-arm64.tar.gz` to the headset.
@@ -90,7 +98,7 @@ change the `mods` folder next to the executable and press Refresh.
 
 ## Switch to GitHub
 
-The app reads the mod list from `PhantomRunner127/Frame-Mod-Manager`, as set in `settings.json`. Set `"source": "folder"`
+The app reads the mod list from `PhantomRunner127/Reframed`, as set in `settings.json`. Set `"source": "folder"`
 to read the local `mods` folder instead. New mods are submitted through the issue form in this repository.
 
 ## Running scripts
