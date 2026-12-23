@@ -285,7 +285,7 @@ public partial class MainWindow : Window
             {
                 Classes = { "tile" }, Tag = mod,
                 Content = Visuals.Tile(mod, installed, HasUpdate(mod, installed), _art.GetValueOrDefault(mod.Id),
-                    _downloads.GetValueOrDefault(mod.Id)),
+                    _downloads.GetValueOrDefault(mod.Id, -1)),
             };
             tile.Click += (_, _) => { Sounds.Play(Sounds.Open); OpenPage(mod); };
             tile.PointerEntered += (_, _) =>
@@ -332,7 +332,7 @@ public partial class MainWindow : Window
         var installed = _runner.InstalledVersion(mod);
         Get<TransitioningContentControl>("Featured").Content =
             Visuals.Banner(mod with { Version = Target(mod) }, installed, HasUpdate(mod, installed), _art.GetValueOrDefault(mod.Id),
-                _downloads.GetValueOrDefault(mod.Id));
+                _downloads.GetValueOrDefault(mod.Id, -1));
         Get<TransitioningContentControl>("Ambient").Content = Visuals.Ambient(mod);
     }
 
@@ -350,7 +350,7 @@ public partial class MainWindow : Window
         var installed = _runner.InstalledVersion(mod);
         Get<TextBlock>("DetailName").Text = mod.Name;
         Get<TextBlock>("DetailByline").Text = $"{mod.Author}  ·  v{Target(mod)}  ·  {mod.Category}"
-            + (_downloads.GetValueOrDefault(mod.Id) is > 0 and var count ? $"  ·  {Downloads.Label(count)}" : "")
+            + (_downloads.TryGetValue(mod.Id, out var count) ? $"  ·  {Downloads.Label(count)}" : "")
             + (HasUpdate(mod, installed) ? $"  ·  installed: v{installed}" : installed is not null ? "  ·  installed" : "");
         Get<TextBlock>("DetailText").Text =
             string.IsNullOrWhiteSpace(mod.Description) ? mod.Summary : mod.Description;

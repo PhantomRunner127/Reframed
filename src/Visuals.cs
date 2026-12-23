@@ -108,8 +108,16 @@ static class Visuals
             VerticalAlignment = VerticalAlignment.Bottom,
             Children = { name, author },
         };
-        if (downloads > 0) details.Children.Add(Text($"↓ {downloads:N0}", 12, FontWeight.SemiBold, "#8FA3B5"));
         panel.Children.Add(details);
+        if (downloads >= 0)
+        {
+            var count = Text($"↓ {downloads:N0}", 12, FontWeight.SemiBold, "#8FA3B5");
+            count.HorizontalAlignment = HorizontalAlignment.Right;
+            count.VerticalAlignment = VerticalAlignment.Bottom;
+            count.Margin = new Thickness(0, 0, 12, 14);
+            author.Margin = new Thickness(0, 0, 40, 0);
+            panel.Children.Add(count);
+        }
 
         if (installed is null) return panel;
 
@@ -182,7 +190,7 @@ static class Visuals
             Spacing = 8,
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Bottom,
-            Children = { chips, name, summary, Text($"by {mod.Author}  ·  v{mod.Version}" + (downloads > 0 ? $"  ·  {Downloads.Label(downloads)}" : ""), 13, FontWeight.SemiBold, "#8FA3B5") },
+            Children = { chips, name, summary, Text($"by {mod.Author}  ·  v{mod.Version}" + (downloads >= 0 ? $"  ·  {Downloads.Label(downloads)}" : ""), 13, FontWeight.SemiBold, "#8FA3B5") },
         });
         return panel;
     }
