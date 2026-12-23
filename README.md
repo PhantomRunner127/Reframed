@@ -1,8 +1,6 @@
 <p align="center">
-  <img src="src/Assets/icon.png" width="128" alt="Reframed logo">
+  <img src="src/Assets/logo.png" width="360" alt="Reframed">
 </p>
-
-<h1 align="center">Reframed</h1>
 
 <p align="center">A mod browser and installer for Steam Frame.</p>
 
