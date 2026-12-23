@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -73,6 +74,32 @@ static class Visuals
         TextWrapping = TextWrapping.Wrap,
     };
 
+    public static void Title(TextBlock block, Mod mod)
+    {
+        block.Inlines?.Clear();
+        var branded = mod.Id == "reframed";
+        block.FontStyle = branded ? FontStyle.Italic : FontStyle.Normal;
+        block.Padding = new Thickness(0, 0, branded ? block.FontSize / 4 : 0, 0);
+        if (!branded)
+        {
+            block.Text = mod.Name;
+            return;
+        }
+        block.Text = null;
+        var accent = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Absolute),
+            EndPoint = new RelativePoint(block.FontSize * 1.5, block.FontSize, RelativeUnit.Absolute),
+            GradientStops =
+            {
+                new GradientStop(Color.Parse("#35E0FF"), 0),
+                new GradientStop(Color.Parse("#B46CFF"), 1),
+            },
+        };
+        block.Inlines!.Add(new Run("RE") { Foreground = accent });
+        block.Inlines.Add(new Run("FRAMED") { Foreground = Brushes.White });
+    }
+
     static Border Chip(string text, string background) => new()
     {
         Background = Brush.Parse(background),
@@ -85,7 +112,11 @@ static class Visuals
     {
         var panel = new Panel { ClipToBounds = true };
         if (art is not null)
-            panel.Children.Add(new Image { Source = art, Stretch = Stretch.UniformToFill });
+        {
+            var cover = new Image { Source = art, Stretch = Stretch.UniformToFill };
+            RenderOptions.SetBitmapInterpolationMode(cover, BitmapInterpolationMode.HighQuality);
+            panel.Children.Add(cover);
+        }
         else
         {
             panel.Children.Add(new Border { Background = Gradient(mod) });
@@ -97,7 +128,8 @@ static class Visuals
         {
             Background = Linear(At(0, 0.55), At(0, 1), Color.Parse("#00000000"), Color.Parse("#B8000000")),
         });
-        var name = Text(mod.Name, 21, FontWeight.Black);
+        var name = Text("", 21, FontWeight.Black);
+        Title(name, mod);
         var author = Text(mod.Author, 13, FontWeight.SemiBold, "#C6D4DF");
         author.TextWrapping = TextWrapping.NoWrap;
         author.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -145,7 +177,8 @@ static class Visuals
             Background = art is null ? Gradient(mod) : new SolidColorBrush(Palette(mod)[0]),
         });
         if (art is not null)
-            panel.Children.Add(new Image
+        {
+            var picture = new Image
             {
                 Source = art, Stretch = Stretch.Uniform,
                 HorizontalAlignment = HorizontalAlignment.Right,
@@ -159,7 +192,10 @@ static class Visuals
                         new GradientStop(Colors.Black, 0.35),
                     },
                 },
-            });
+            };
+            RenderOptions.SetBitmapInterpolationMode(picture, BitmapInterpolationMode.HighQuality);
+            panel.Children.Add(picture);
+        }
         else
         {
             panel.Children.Add(Frame(230, -16, 0.14, new Thickness(0, -10, 170, 0)));
@@ -179,7 +215,8 @@ static class Visuals
         var summary = Text(mod.Summary, 17, FontWeight.Normal, "#DCE6EE");
         summary.MaxLines = 2;
         summary.TextTrimming = TextTrimming.CharacterEllipsis;
-        var name = Text(mod.Name, 42, FontWeight.Black);
+        var name = Text("", 42, FontWeight.Black);
+        Title(name, mod);
         name.TextWrapping = TextWrapping.NoWrap;
         name.TextTrimming = TextTrimming.CharacterEllipsis;
 

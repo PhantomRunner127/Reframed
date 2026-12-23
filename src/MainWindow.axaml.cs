@@ -395,7 +395,7 @@ public partial class MainWindow : Window
         if (_open?.Id != mod.Id) Get<ScrollViewer>("DetailScroll").Offset = default;
         _open = mod;
         var installed = _runner.InstalledVersion(mod);
-        Get<TextBlock>("DetailName").Text = mod.Name;
+        Visuals.Title(Get<TextBlock>("DetailName"), mod);
         Get<TextBlock>("DetailByline").Text = $"{mod.Author}  ·  v{Target(mod)}  ·  {mod.Category}"
             + (_downloads.TryGetValue(mod.Id, out var count) ? $"  ·  {Downloads.Label(count)}" : "")
             + (HasUpdate(mod, installed) ? $"  ·  installed: v{installed}" : installed is not null ? "  ·  installed" : "");
