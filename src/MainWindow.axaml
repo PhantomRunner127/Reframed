@@ -23,7 +23,7 @@
             <Button x:Name="UpdateApp" Classes="green" IsVisible="False" MinHeight="44"
                     HorizontalAlignment="Right" Margin="0,0,32,0" />
           </Panel>
-          <ScrollViewer x:Name="Scroller" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+          <ScrollViewer x:Name="Scroller" Grid.Row="1" BringIntoViewOnFocusChange="False" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
             <WrapPanel x:Name="Tiles" Margin="30,12" />
           </ScrollViewer>
           <TextBlock x:Name="Empty" Grid.Row="1" Text="No mods to show" Opacity="0.5" FontSize="20"

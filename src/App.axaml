@@ -45,8 +45,6 @@
     </Style>
 
     <Style Selector="Button.tile">
-      <Setter Property="Width" Value="240" />
-      <Setter Property="Height" Value="320" />
       <Setter Property="Margin" Value="10" />
       <Setter Property="Padding" Value="0" />
       <Setter Property="BorderThickness" Value="3" />
@@ -58,7 +56,7 @@
         <Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" /></Transitions>
       </Setter>
     </Style>
-    <Style Selector="Button.tile:focus, Button.tile:pointerover">
+    <Style Selector="Button.tile:focus">
       <Setter Property="RenderTransform" Value="scale(1.06)" />
     </Style>
     <Style Selector="Button.tile /template/ ContentPresenter, Button.tile:focus /template/ ContentPresenter, Button.tile:pointerover /template/ ContentPresenter">
@@ -66,7 +64,7 @@
       <Setter Property="Foreground" Value="#FFFFFF" />
       <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
-    <Style Selector="Button.tile:focus /template/ ContentPresenter, Button.tile:pointerover /template/ ContentPresenter">
+    <Style Selector="Button.tile:focus /template/ ContentPresenter">
       <Setter Property="BorderBrush" Value="#FFFFFF" />
     </Style>
 

@@ -36,9 +36,12 @@ public partial class MainWindow : Window
         _input = Get<TextBox>("Input");
 
         _search.TextChanged += (_, _) => ShowTiles();
+        Get<ScrollViewer>("Scroller").SizeChanged += (_, _) => SizeTiles();
         OnClick("Refresh", async () => { await ReloadAsync(); await CheckForUpdateAsync(); });
         OnClick("Quit", Close);
         OnClick("Back", ClosePage);
+        foreach (var name in new[] { "Refresh", "Homepage", "Yes", "No", "Send", "Stop", "Done" })
+            OnClick(name, () => Sounds.Play(Sounds.Activate));
         OnClick("Install", () => Ask(uninstall: false));
         OnClick("Uninstall", () => Ask(uninstall: true));
         OnClick("Homepage", async () =>
@@ -138,6 +141,7 @@ public partial class MainWindow : Window
 
     void SelectTab(string name)
     {
+        Sounds.Play(Sounds.Tab);
         _tab = name;
         _lastTile = null;
         ShowTabs();
@@ -160,11 +164,33 @@ public partial class MainWindow : Window
                 continue;
 
             var tile = new Button { Classes = { "tile" }, Content = TileContent(mod, installed), Tag = mod };
-            tile.Click += (_, _) => OpenPage(mod);
+            tile.Click += (_, _) => { Sounds.Play(Sounds.Open); OpenPage(mod); };
+            tile.PointerEntered += (_, _) =>
+            {
+                if (!tile.IsFocused) Sounds.Play(Sounds.Move);
+                tile.Focus(NavigationMethod.Pointer);
+            };
             tile.GotFocus += (_, _) => _lastTile = mod;
             panel.Children.Add(tile);
         }
         Get<TextBlock>("Empty").IsVisible = panel.Children.Count == 0;
+        SizeTiles();
+    }
+
+    void SizeTiles()
+    {
+        var panel = Get<WrapPanel>("Tiles");
+        var available = Get<ScrollViewer>("Scroller").Bounds.Width - panel.Margin.Left - panel.Margin.Right;
+        if (available <= 0) return;
+
+        const double gap = 20, target = 200;
+        var columns = Math.Max(1, (int)(available / target));
+        var width = Math.Floor(available / columns) - gap;
+        foreach (var tile in TileButtons)
+        {
+            tile.Width = width;
+            tile.Height = Math.Round(width * 4 / 3);
+        }
     }
 
     static bool HasUpdate(Mod mod, string? installed) =>
@@ -199,7 +225,7 @@ public partial class MainWindow : Window
                 Background = GradientFor(mod),
                 Child = new TextBlock
                 {
-                    Text = mod.Name, FontSize = 28, FontWeight = FontWeight.Bold, Margin = new Thickness(18),
+                    Text = mod.Name, FontSize = 24, FontWeight = FontWeight.Bold, Margin = new Thickness(18),
                     TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center,
                     VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
                 },
@@ -253,6 +279,7 @@ public partial class MainWindow : Window
 
     void ClosePage()
     {
+        Sounds.Play(Sounds.Back);
         _open = null;
         Get<Grid>("Details").IsVisible = false;
         Get<Grid>("Library").IsVisible = true;
@@ -265,7 +292,7 @@ public partial class MainWindow : Window
     {
         if (_open is not { } mod) return;
         _uninstalling = uninstall;
-        _confirmed = async () => await RunModAsync();
+        _confirmed = async () => { Sounds.Play(Sounds.Launch); await RunModAsync(); };
         ShowConfirm($"{(uninstall ? "Uninstall" : "Install")} {mod.Name}?",
             "These commands will run on your headset. Only continue if you trust this mod.",
             uninstall ? mod.Uninstall : mod.Install, "Run");
@@ -273,6 +300,7 @@ public partial class MainWindow : Window
 
     void ShowConfirm(string title, string note, string details, string action)
     {
+        Sounds.Play(Sounds.ShowModal);
         Get<TextBlock>("ConfirmTitle").Text = title;
         Get<TextBlock>("ConfirmNote").Text = note;
         Get<TextBlock>("ConfirmScript").Text = details;
@@ -285,6 +313,7 @@ public partial class MainWindow : Window
 
     void CloseConfirm()
     {
+        Sounds.Play(Sounds.HideModal);
         Get<Border>("Confirm").IsVisible = false;
         Get<Grid>("Page").IsEnabled = true;
         if (_open is null) FocusTile();
@@ -293,7 +322,7 @@ public partial class MainWindow : Window
 
     void AskRemoveApp()
     {
-        _confirmed = RemoveSelf;
+        _confirmed = () => { Sounds.Play(Sounds.Activate); RemoveSelf(); };
         var installed = _catalog.Where(m => _runner.InstalledVersion(m) is not null).Select(m => m.Name).ToList();
         var mods = installed.Count == 0
             ? "Mods you installed are not removed."
@@ -339,7 +368,7 @@ public partial class MainWindow : Window
     void AskUpdate()
     {
         if (_update is not { } version) return;
-        _confirmed = async () => await RunUpdateAsync(version);
+        _confirmed = async () => { Sounds.Play(Sounds.Activate); await RunUpdateAsync(version); };
         ShowConfirm($"Update Reframed to v{version}?",
             $"You have v{Updater.CurrentText}. Your installed mods are not changed.",
             $"Downloads and installs the latest release.\n\nRelease notes: {Updater.Releases}",
@@ -405,6 +434,7 @@ public partial class MainWindow : Window
         catch (Exception e) { ok = false; Write($"\n{e.Message}\n"); }
 
         _running = false;
+        Sounds.Play(ok ? Sounds.Success : Sounds.Failure);
         title.Text = ok ? succeeded + (ModRunner.Preview ? " (preview)" : "") : failed;
         Get<Grid>("InputRow").IsVisible = false;
         Get<Button>("Stop").IsVisible = false;
@@ -448,7 +478,7 @@ public partial class MainWindow : Window
         {
             if (e.Key == Key.Escape) CloseConfirm();
             else if (e.Key is Key.Left or Key.Right)
-                Get<Button>(e.Key == Key.Left ? "Cancel" : "Run").Focus(NavigationMethod.Directional);
+                MoveFocus([Get<Button>("Cancel"), Get<Button>("Run")], e.Key == Key.Left ? -1 : 1);
             else return;
             e.Handled = true;
             return;
@@ -500,6 +530,7 @@ public partial class MainWindow : Window
         if (list.Count == 0) return;
         var i = list.FindIndex(b => b.IsFocused);
         var target = list[i < 0 ? 0 : Math.Clamp(i + step, 0, list.Count - 1)];
+        if (!target.IsFocused) Sounds.Play(Sounds.Move);
         target.Focus(NavigationMethod.Directional);
         target.BringIntoView();
     }
