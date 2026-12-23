@@ -194,7 +194,8 @@ public partial class MainWindow : Window
     {
         var counts = await Downloads.LoadAsync();
         if (counts.Count == 0) return;
-        _downloads = counts;
+        foreach (var (id, count) in counts)
+            _downloads[id] = Math.Max(count, _downloads.GetValueOrDefault(id));
         if (_open is null && !Get<Border>("Console").IsVisible && !Get<Border>("Confirm").IsVisible
             && !Get<Grid>("SettingsScreen").IsVisible)
             RefreshLibrary();
