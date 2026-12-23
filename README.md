@@ -48,6 +48,10 @@ Mods run commands with full access to your files, so only install ones you trust
 
 If a mod fails, open **Settings > Logs**, pick the entry and press **Copy log** to share what happened. Reframed also keeps the last mod list it loaded, so it still opens without a connection.
 
+## Suggest a mod
+
+Want a mod added that is not yours? Open the [Suggest a mod form](https://github.com/PhantomRunner127/Reframed/issues/new?template=suggest-mod.yml) and paste its link.
+
 ## Upload a mod
 
 1. Open the [Submit a mod form](https://github.com/PhantomRunner127/Reframed/issues/new?template=submit-mod.yml). You need a GitHub account.
