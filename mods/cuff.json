@@ -6,6 +6,7 @@
   "category": "Utilities",
   "summary": "A wrist panel with the time, batteries and quick actions.",
   "description": "A panel on your wrist with time, batteries, a charging alert, quick actions and plugin tabs.\n\nThe installer asks about optional parts: answer Yes or No under the log. The recording helper asks for your admin password, so skip it if you are unsure.",
+  "readme": true,
   "homepage": "https://github.com/Brobert-in-aus/cuff",
   "check": "~/.local/share/cuff/app/install.sh",
   "gradient": [

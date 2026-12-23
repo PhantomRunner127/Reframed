@@ -6,6 +6,7 @@
   "category": "Video",
   "summary": "Watch flat, 180 and 360 degree videos in the headset.",
   "description": "A VR video player for files on the headset, a microSD card, a USB drive or a media server. It is added to your Steam library.\n\nThe installer may open a window asking to close Steam for a moment. Uninstalling asks to confirm, then whether to delete your settings and watch history.",
+  "readme": true,
   "homepage": "https://github.com/remotesojourner/frameplayerx",
   "check": "~/frameplayerx",
   "gradient": [

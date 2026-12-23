@@ -6,6 +6,7 @@
   "category": "Video",
   "summary": "Watch your Jellyfin movies and shows on a virtual screen.",
   "description": "You need your own Jellyfin server and account. After installing, open jellyXR from your Steam library, or add ~/AppImages/JellyXR.AppImage to Steam yourself if it is not there.",
+  "readme": true,
   "homepage": "https://github.com/Cuteminded/JellyXR",
   "check": "~/AppImages/JellyXR.AppImage",
   "gradient": [

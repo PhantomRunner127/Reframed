@@ -6,6 +6,7 @@
   "category": "Comfort",
   "summary": "Turn presses of the aux button into shortcuts.",
   "description": "Set different shortcuts for each way of pressing the aux button.\n\nIt changes how that button is mapped and uses a private SteamVR feature, so a Steam update can break it.",
+  "readme": true,
   "homepage": "https://github.com/sasaken1102r/frame-aux-shortcuts",
   "gradient": ["#21495C", "#142D39"],
   "check": "~/.local/bin/frame-aux-shortcuts",

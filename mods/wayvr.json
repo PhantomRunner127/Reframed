@@ -6,6 +6,7 @@
   "category": "Utilities",
   "summary": "Your desktop screens and apps floating around you in VR.",
   "description": "A desktop overlay for VR. Answer Yes when the installer asks to continue.\n\nStart it from the application menu. Its author says not to run it at the same time as the built in Desktop, because dialogs and notifications get tangled. Frametop does a similar job, so you likely want only one of them.",
+  "readme": true,
   "homepage": "https://github.com/wayvr-org/wayvr",
   "check": "~/AppImages/wayvr.appimage",
   "gradient": [

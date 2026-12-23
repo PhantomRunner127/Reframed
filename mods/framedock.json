@@ -6,6 +6,7 @@
   "category": "Utilities",
   "summary": "An in game dock with performance stats, colour correction and a browser.",
   "description": "Also has a wrist panel and device controls. It starts with SteamVR, so restart your headset after installing.\n\nIf Frame Perf Overlay or FrameColor is installed it asks before replacing them: answer Yes or No under the log. Colour correction is off at first. The browser panel needs Google Chrome from Discover.\n\nUninstalling may restart SteamVR.",
+  "readme": true,
   "homepage": "https://github.com/guix8/framedock",
   "check": "~/.local/bin/framedockctl",
   "gradient": [

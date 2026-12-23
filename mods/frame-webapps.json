@@ -6,6 +6,7 @@
   "category": "Utilities",
   "summary": "Turn websites into headset apps with controller support.",
   "description": "Adds a Web Apps entry to your Steam library where you can add sites such as streaming services. Installs Chromium from Flathub first if you do not have it.\n\nUninstalling leaves the Web Apps entry in Steam: remove it there with Manage, Remove non-Steam game.",
+  "readme": true,
   "homepage": "https://github.com/breferrari/frame-webapps",
   "check": "~/.local/bin/frame-webapp",
   "gradient": [

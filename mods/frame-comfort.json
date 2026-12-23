@@ -6,6 +6,7 @@
   "category": "Comfort",
   "summary": "Narrows your view while you move to reduce motion sickness.",
   "description": "A comfort vignette with still snapshots, for games on the headset and PC streams.\n\nAfter installing, start frame-comfort from your Steam library before a game. The first time, press Restart SteamVR in its panel. Start it once per SteamVR session.\n\nIf it is not in your library, add ~/.local/share/reframed-frame-comfort/frame-comfort to Steam yourself. After uninstalling, restart SteamVR and remove the Steam shortcut.",
+  "readme": true,
   "homepage": "https://github.com/alexandresanchograca/steam-frame-comfort",
   "gradient": [
     "#4B5D78",

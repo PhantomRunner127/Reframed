@@ -98,6 +98,8 @@ public partial class MainWindow : Window
         OnClick("RepoLink", async () => await OpenLinkAsync(repo));
         OnClick("IssueLink", async () => await OpenLinkAsync(repo + "/issues/new"));
         OnClick("SubmitLink", async () => await OpenLinkAsync(repo + "/issues/new?template=submit-mod.yml"));
+        OnClick("RequestLink", async () => await OpenLinkAsync(repo + "/issues/new?template=suggest-mod.yml"));
+        OnClick("RemovalLink", async () => await OpenLinkAsync(repo + "/issues/new?template=remove-mod.yml"));
         AddHandler(KeyDownEvent, HandleKey, RoutingStrategies.Tunnel);
 
         Closing += (_, e) => e.Cancel = _running;
@@ -390,6 +392,7 @@ public partial class MainWindow : Window
 
     void OpenPage(Mod mod)
     {
+        if (_open?.Id != mod.Id) Get<ScrollViewer>("DetailScroll").Offset = default;
         _open = mod;
         var installed = _runner.InstalledVersion(mod);
         Get<TextBlock>("DetailName").Text = mod.Name;
@@ -398,6 +401,7 @@ public partial class MainWindow : Window
             + (HasUpdate(mod, installed) ? $"  ·  installed: v{installed}" : installed is not null ? "  ·  installed" : "");
         Get<TextBlock>("DetailText").Text =
             string.IsNullOrWhiteSpace(mod.Description) ? mod.Summary : mod.Description;
+        _ = ShowReadmeDescriptionAsync(mod);
         Get<Border>("Hero").Background = _art.TryGetValue(mod.Id, out var art) && art.PixelSize.Width > art.PixelSize.Height
             ? new ImageBrush(art) { Stretch = Stretch.UniformToFill, Opacity = 0.6 }
             : Visuals.Gradient(mod);
@@ -411,6 +415,23 @@ public partial class MainWindow : Window
         Get<Grid>("Library").IsVisible = false;
         Get<Grid>("Details").IsVisible = true;
         Dispatcher.UIThread.Post(() => install.Focus(NavigationMethod.Directional), DispatcherPriority.Background);
+    }
+
+    async Task ShowReadmeDescriptionAsync(Mod mod)
+    {
+        var holder = Get<ContentControl>("DetailReadme");
+        var text = Get<TextBlock>("DetailText");
+        holder.Content = null;
+        text.IsVisible = true;
+        if (!mod.UseReadme || Readme.Parse(mod.Homepage) is not { } repo) return;
+        try
+        {
+            var page = await Readme.LoadAsync(repo.Owner, repo.Name);
+            if (!ReferenceEquals(_open, mod)) return;
+            holder.Content = ReadmeView.Build(page, async link => await OpenLinkAsync(link.AbsoluteUri));
+            text.IsVisible = false;
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidDataException) { }
     }
 
     void ClosePage()
@@ -981,7 +1002,7 @@ public partial class MainWindow : Window
             else if (key is Key.Up or Key.Down)
             {
                 var scroll = Get<ScrollViewer>("DetailScroll");
-                if (key == Key.Up) scroll.LineUp(); else scroll.LineDown();
+                scroll.Offset = scroll.Offset.WithY(scroll.Offset.Y + step * 90);
             }
             else return false;
             return true;

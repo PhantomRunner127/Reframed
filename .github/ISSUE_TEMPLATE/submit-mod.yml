@@ -49,6 +49,12 @@ body:
     id: description
     attributes:
       label: Description
+  - type: checkboxes
+    id: readme
+    attributes:
+      label: Read Me
+      options:
+        - label: Use readme for description
   - type: input
     id: homepage
     attributes:

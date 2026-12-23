@@ -69,6 +69,8 @@ Put a `.json` file in `mods/`:
 
 - `install` and `uninstall` are bash commands: one string, or an array of lines. They start in the
   home folder and stop at the first command that fails. Without `uninstall` there is no Uninstall button.
+- `readme` set to `true` shows the README of the `homepage` GitHub repo on the mod page. The
+  description is shown if it cannot be loaded.
 - `check` is a file or folder that exists when the mod is installed, so installs done by hand are noticed.
 - `cover` is the cover image (3:4, such as 600x800), as an `https://` link or a path relative to the
   mods folder. It is cropped to a wide banner on the mod page.

@@ -6,6 +6,7 @@
   "category": "Utilities",
   "summary": "A glass theme for the VR interface, plus a virtual music player.",
   "description": "Restyles the Steam Frame interface and adds the assPod music player. The project says it was made with AI help.\n\nThe installer may ask to install VLC for the music player: answer with Yes or No under the log. Turn the theme on from the + button on the dashboard, Launch Program, LiquidAss.",
+  "readme": true,
   "homepage": "https://github.com/MichaelScottsman/LiquidAss-Frame",
   "check": "~/.local/share/glass-shell",
   "gradient": [

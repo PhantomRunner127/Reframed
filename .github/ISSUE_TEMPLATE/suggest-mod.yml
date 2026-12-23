@@ -1,6 +1,6 @@
-name: Suggest a mod
+name: Request a mod
 description: Ask for someone's Steam Frame mod to be added to Reframed
-title: "[Suggestion] "
+title: "[Request] "
 body:
   - type: markdown
     attributes:

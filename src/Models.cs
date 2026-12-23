@@ -15,6 +15,8 @@ public sealed partial record Mod
     public string Summary { get; init; } = "";
     public string Description { get; init; } = "";
     public string? Homepage { get; init; }
+    [JsonPropertyName("readme")]
+    public bool UseReadme { get; init; }
     public string? Cover { get; init; }
     public string[]? Gradient { get; init; }
     [JsonConverter(typeof(ScriptConverter))]

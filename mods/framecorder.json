@@ -6,6 +6,7 @@
   "category": "Utilities",
   "summary": "Record and clip what the headset shows, right on the headset.",
   "description": "Records and clips what the Steam Frame panels show, from a tab in the SteamVR dashboard. Videos can sync to the framecorder app on your computer or phone.\n\nIt needs your admin password to read the panels. If you have never set one, open Konsole and run passwd first. Type the password in the box under the install log when it asks.\n\nframecorder updates itself and sends anonymous usage stats once a day. Both can be turned off in its settings.",
+  "readme": true,
   "homepage": "https://github.com/coah80/framecorder",
   "check": "~/.local/bin/framecorder-ui",
   "cover": "covers/framecorder.png",

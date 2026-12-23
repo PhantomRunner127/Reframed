@@ -6,6 +6,7 @@
   "category": "Utilities",
   "summary": "A full size VR keyboard with Ctrl, Alt, F keys, swipe typing and dictation.",
   "description": "A replacement for the built in VR keyboard, in 47 languages. No admin password is needed.\n\nAfter installing, open Full Keyboard from the application menu and turn on Replace native keyboard in its settings if you want it to take over. To update, quit Full Keyboard first, or use the update button in its own settings.",
+  "readme": true,
   "homepage": "https://github.com/TaiKeid/steam-frame-full-keyboard",
   "check": "~/.local/share/framekeyboard/current",
   "gradient": [

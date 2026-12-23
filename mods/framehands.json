@@ -6,6 +6,7 @@
   "category": "Tracking",
   "summary": "Use your bare hands to click and drag in SteamVR menus.",
   "description": "Camera hand tracking for SteamVR menus and panels, based on Frametop. It may clash with other hand tracking mods, so use one at a time.\n\nOpen it from the + button on the dashboard, Launch Application, FrameHands. Uninstalling asks whether to delete your settings and models.",
+  "readme": true,
   "homepage": "https://github.com/AlistairBishop06/frametop-hands-only",
   "gradient": [
     "#6B4BA3",

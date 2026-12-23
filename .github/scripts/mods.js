@@ -9,6 +9,7 @@ const LABELS = {
   category: 'Category',
   summary: 'Summary',
   description: 'Description',
+  readme: 'Read Me',
   homepage: 'GitHub repo',
   install: 'Install commands',
   uninstall: 'Uninstall commands',
@@ -38,6 +39,7 @@ function validate(mod) {
   for (const key of ['name', 'author', 'version', 'category', 'summary', 'description', 'homepage', 'cover', 'check', 'after']) {
     if (mod[key] !== undefined && typeof mod[key] !== 'string') errors.push(`"${key}" must be text.`);
   }
+  if (mod.readme !== undefined && typeof mod.readme !== 'boolean') errors.push('"readme" must be true or false.');
   if (!text(mod.name).trim()) errors.push('A name is required.');
   if (!text(mod.install).trim()) errors.push('Install commands are required.');
   for (const key of ['install', 'uninstall']) {
@@ -97,6 +99,7 @@ function toMod(fields, user) {
     summary: fields.summary || '',
   };
   if (fields.description) mod.description = fields.description;
+  if (/- \[[xX]\]/.test(fields.readme || '')) mod.readme = true;
   if (fields.homepage) mod.homepage = fields.homepage;
   const cover = (fields.cover || '').match(/https:\/\/[^\s)"'<>]+/);
   if (cover) mod.cover = cover[0];

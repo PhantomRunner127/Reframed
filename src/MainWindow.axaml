@@ -93,6 +93,7 @@
                          Text="After installing or uninstalling, restart your Steam Frame. Most mods need it to work." />
               <TextBlock x:Name="DetailText"
                          FontSize="18" LineHeight="28" TextWrapping="Wrap" Foreground="#C6D4DF" />
+              <ContentControl x:Name="DetailReadme" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" />
             </StackPanel>
           </ScrollViewer>
         </Grid>
@@ -189,6 +190,24 @@
                     <TextBlock Classes="rowtext" Text="Add your mod to the list" />
                   </StackPanel>
                   <Button x:Name="SubmitLink" Grid.Column="1" Content="Open" MinWidth="160" />
+                </Grid>
+              </Border>
+              <Border Classes="row">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel VerticalAlignment="Center" Spacing="4" Margin="0,0,16,0">
+                    <TextBlock Classes="rowtitle" Text="Request a mod" />
+                    <TextBlock Classes="rowtext" Text="Ask for someone else's mod to be added" />
+                  </StackPanel>
+                  <Button x:Name="RequestLink" Grid.Column="1" Content="Open" MinWidth="160" />
+                </Grid>
+              </Border>
+              <Border Classes="row">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel VerticalAlignment="Center" Spacing="4" Margin="0,0,16,0">
+                    <TextBlock Classes="rowtitle" Text="Request mod removal" />
+                    <TextBlock Classes="rowtext" Text="Ask for a mod to be taken out of the list" />
+                  </StackPanel>
+                  <Button x:Name="RemovalLink" Grid.Column="1" Content="Open" MinWidth="160" />
                 </Grid>
               </Border>
             </StackPanel>
