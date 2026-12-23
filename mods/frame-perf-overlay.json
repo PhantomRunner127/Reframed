@@ -7,10 +7,8 @@
   "summary": "Shows frame rate, temperatures, power and battery in the headset.",
   "description": "A small overlay showing frame rate, CPU and GPU load, temperatures, power draw, battery and Steam Link status.\n\nThe installer may ask questions. Settings are kept when you uninstall.",
   "homepage": "https://github.com/sasaken1102r/frame-perf-overlay",
-  "gradient": [
-    "#11998E",
-    "#0B3D2E"
-  ],
+  "cover": "covers/frame-perf-overlay.png",
+  "gradient": ["#1E4B3F", "#112C25"],
   "check": "~/.local/bin/frame-perf-overlay",
   "install": [
     "curl -fsSL https://frame.sasaken1102s.net | sh -s -- install perf"

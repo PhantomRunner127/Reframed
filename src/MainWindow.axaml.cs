@@ -46,6 +46,7 @@ public partial class MainWindow : Window
 
         _search.TextChanged += (_, _) => ShowTiles();
         Get<ScrollViewer>("Scroller").SizeChanged += (_, _) => SizeTiles();
+        SizeChanged += (_, e) => Get<Border>("FeaturedFrame").Height = Math.Clamp(e.NewSize.Height * 0.31, 250, 380);
         OnClick("Refresh", async () => { await ReloadAsync(); await CheckModsAsync(); await CheckForUpdateAsync(); });
         OnClick("UpdateMods", AskUpdateMods);
         OnClick("UpdateAllMods", AskUpdateMods);
@@ -85,6 +86,7 @@ public partial class MainWindow : Window
         Closing += (_, e) => e.Cancel = _running;
 
         if (OperatingSystem.IsLinux()) WindowState = WindowState.FullScreen;
+        else if (!args.Contains("--screenshot")) StartLarge();
 
         Sounds.Enabled = _preferences.Sounds;
 
@@ -106,6 +108,18 @@ public partial class MainWindow : Window
     }
 
     static readonly string[] Sections = ["General", "Updates"];
+
+    void StartLarge()
+    {
+        if (Screens.Primary is not { } screen) return;
+        if (screen.WorkingArea.Width <= 1920 || screen.WorkingArea.Height <= 1080)
+        {
+            WindowState = WindowState.Maximized;
+            return;
+        }
+        Width = 1920 / screen.Scaling;
+        Height = 1080 / screen.Scaling;
+    }
 
     T Get<T>(string name) where T : Control => this.FindControl<T>(name)!;
     void OnClick(string name, Action action) => Get<Button>(name).Click += (_, _) => action();
@@ -283,7 +297,8 @@ public partial class MainWindow : Window
         var available = Get<ScrollViewer>("Scroller").Bounds.Width - panel.Margin.Left - panel.Margin.Right;
         if (available <= 0) return;
 
-        const double gap = 20, target = 176;
+        const double gap = 20;
+        var target = Math.Max(176, available / 7);
         var columns = Math.Max(1, (int)(available / target));
         var width = Math.Floor(available / columns) - gap;
         foreach (var tile in TileButtons)
@@ -323,7 +338,7 @@ public partial class MainWindow : Window
             + (HasUpdate(mod, installed) ? $"  ·  installed: v{installed}" : installed is not null ? "  ·  installed" : "");
         Get<TextBlock>("DetailText").Text =
             string.IsNullOrWhiteSpace(mod.Description) ? mod.Summary : mod.Description;
-        Get<Border>("Hero").Background = _art.TryGetValue(mod.Id, out var art)
+        Get<Border>("Hero").Background = _art.TryGetValue(mod.Id, out var art) && art.PixelSize.Width > art.PixelSize.Height
             ? new ImageBrush(art) { Stretch = Stretch.UniformToFill, Opacity = 0.6 }
             : Visuals.Gradient(mod);
 

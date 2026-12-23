@@ -91,22 +91,23 @@ static class Visuals
             panel.Children.Add(new Border { Background = Gradient(mod) });
             panel.Children.Add(Frame(120, -16, 0.16, new Thickness(0, 22, -20, 0)));
             panel.Children.Add(Frame(120, 8, 0.28, new Thickness(0, 58, 14, 0)));
-            panel.Children.Add(new Border
-            {
-                Background = Linear(At(0, 0.4), At(0, 1), Color.Parse("#00000000"), Color.Parse("#CC000000")),
-            });
-            var name = Text(mod.Name, 21, FontWeight.Black);
-            var author = Text(mod.Author, 13, FontWeight.SemiBold, "#C6D4DF");
-            author.TextWrapping = TextWrapping.NoWrap;
-            author.TextTrimming = TextTrimming.CharacterEllipsis;
-            panel.Children.Add(new StackPanel
-            {
-                Margin = new Thickness(14, 0, 14, 14),
-                Spacing = 2,
-                VerticalAlignment = VerticalAlignment.Bottom,
-                Children = { name, author },
-            });
         }
+
+        panel.Children.Add(new Border
+        {
+            Background = Linear(At(0, 0.55), At(0, 1), Color.Parse("#00000000"), Color.Parse("#B8000000")),
+        });
+        var name = Text(mod.Name, 21, FontWeight.Black);
+        var author = Text(mod.Author, 13, FontWeight.SemiBold, "#C6D4DF");
+        author.TextWrapping = TextWrapping.NoWrap;
+        author.TextTrimming = TextTrimming.CharacterEllipsis;
+        panel.Children.Add(new StackPanel
+        {
+            Margin = new Thickness(14, 0, 14, 14),
+            Spacing = 2,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Children = { name, author },
+        });
 
         if (installed is null) return panel;
 
@@ -133,7 +134,8 @@ static class Visuals
         if (art is not null)
             panel.Children.Add(new Image
             {
-                Source = art, Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Right,
+                Source = art, Stretch = Stretch.Uniform,
+                HorizontalAlignment = HorizontalAlignment.Right,
             });
         else
         {

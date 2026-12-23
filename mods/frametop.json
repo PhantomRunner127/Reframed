@@ -7,10 +7,8 @@
   "summary": "Several desktop screens around you, running on the headset.",
   "description": "A multi screen KDE desktop inside the headset. Needs 3 to 4 GB of free space, and the download is about 1 GB.\n\nSome parts need your admin password. If you have never set one, open Konsole and run passwd first. It adds system services and changes SteamVR settings, so a SteamOS update can break it.\n\nTo uninstall fully you may need to restart and press Uninstall a second time.",
   "homepage": "https://github.com/Frametop/frametop",
-  "gradient": [
-    "#FF512F",
-    "#4A0E4E"
-  ],
+  "cover": "covers/frametop.png",
+  "gradient": ["#A9452F", "#54200F"],
   "install": [
     "curl -fsSL https://frametop.github.io/frametop/get.sh | bash -s -- --release"
   ],
