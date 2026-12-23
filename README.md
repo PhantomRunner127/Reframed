@@ -4,6 +4,10 @@
 
 <p align="center">A mod browser and installer for Steam Frame.</p>
 
+<p align="center">
+  <img src="docs/screenshot.jpg" width="800" alt="Reframed running on a Steam Frame">
+</p>
+
 ## Install
 
 On your Steam Frame, switch to Desktop Mode, open a terminal (Konsole) and run:
@@ -37,6 +41,8 @@ Mods with GitHub releases are checked for new versions. When one is out, an **Up
 Pick a mod and press **Install** or **Uninstall**. Reframed shows the commands before it runs them. Restart your Steam Frame afterwards, since most mods need it to work.
 
 Mods run commands with full access to your files, so only install ones you trust.
+
+If a mod fails, open **Settings > Logs**, pick the entry and press **Copy log** to share what happened. Reframed also keeps the last mod list it loaded, so it still opens without a connection.
 
 ## Upload a mod
 
