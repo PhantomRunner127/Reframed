@@ -8,6 +8,10 @@
   <img src="docs/screenshot.jpg" width="800" alt="Reframed running on a Steam Frame">
 </p>
 
+<p align="center">
+  <img src="docs/demo.webp" width="800" alt="Installing and removing a mod with Reframed in the headset">
+</p>
+
 ## Install
 
 On your Steam Frame, switch to Desktop Mode, open a terminal (Konsole) and run:
