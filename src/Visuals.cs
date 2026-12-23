@@ -100,7 +100,8 @@ static class Visuals
         block.Inlines.Add(new Run("FRAMED") { Foreground = Brushes.White });
     }
 
-    public static Control Tile(Mod mod, string? installed, bool update, Bitmap? art, int downloads)
+    public static Control Tile(Mod mod, string? installed, bool update, Bitmap? art, int downloads,
+        bool broken, bool fresh, bool favorite)
     {
         var panel = new Panel { ClipToBounds = true };
         if (art is not null)
@@ -143,13 +144,23 @@ static class Visuals
             panel.Children.Add(count);
         }
 
-        if (installed is null) return panel;
+        if (favorite)
+        {
+            var star = Text("★", 24, FontWeight.Black, "#FFD24A");
+            star.HorizontalAlignment = HorizontalAlignment.Right;
+            star.VerticalAlignment = VerticalAlignment.Top;
+            star.Margin = new Thickness(0, 6, 10, 0);
+            panel.Children.Add(star);
+        }
 
-        var ribbon = Text(update ? "UPDATE" : "INSTALLED", 11, FontWeight.Black);
+        var label = broken ? "BROKEN" : installed is not null ? update ? "UPDATE" : "INSTALLED" : fresh ? "NEW" : null;
+        if (label is null) return panel;
+
+        var ribbon = Text(label, 11, FontWeight.Black);
         ribbon.TextAlignment = TextAlignment.Center;
         panel.Children.Add(new Border
         {
-            Background = Brush.Parse(update ? "#1A9FFF" : "#5BA32B"),
+            Background = Brush.Parse(broken ? "#D64535" : update ? "#1A9FFF" : installed is null ? "#8B46D6" : "#5BA32B"),
             Width = 150,
             Padding = new Thickness(0, 4),
             Margin = new Thickness(-42, 22, 0, 0),

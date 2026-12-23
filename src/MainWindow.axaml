@@ -75,7 +75,7 @@
 
         <Grid x:Name="Details" ColumnDefinitions="340,*" IsVisible="False">
           <DockPanel Background="#2A2D33">
-            <Border x:Name="Hero" DockPanel.Dock="Top" MinHeight="180" Padding="24,20">
+            <Border x:Name="Hero" DockPanel.Dock="Top" MinHeight="130" Padding="24,18">
               <StackPanel VerticalAlignment="Bottom" Spacing="6">
                 <TextBlock x:Name="DetailName" FontSize="34" FontWeight="Bold" TextWrapping="Wrap" />
                 <TextBlock x:Name="DetailByline" FontSize="15" Opacity="0.85" TextWrapping="Wrap" />
@@ -87,11 +87,14 @@
               <StackPanel Margin="24,18,24,8" Spacing="8">
                 <Button x:Name="Install" Classes="green" MinHeight="68" FontSize="24" HorizontalAlignment="Stretch" />
                 <Button x:Name="Uninstall" Content="Uninstall" MinHeight="58" FontSize="20" Margin="6,0" HorizontalAlignment="Stretch" />
+                <Button x:Name="Favorite" MinHeight="54" FontSize="20" Margin="6,0" HorizontalAlignment="Stretch" />
                 <Button x:Name="OpenReadme" Content="Open Read Me" MinHeight="58" FontSize="20" Margin="6,4,6,0"
                         HorizontalAlignment="Stretch" />
                 <Button x:Name="Screenshots" Content="Screenshots" MinHeight="58" FontSize="20" Margin="6,0"
                         HorizontalAlignment="Stretch" />
                 <Button x:Name="Homepage" Content="GitHub Repo" MinHeight="58" FontSize="20" Margin="6,0"
+                        HorizontalAlignment="Stretch" />
+                <Button x:Name="ReportMod" Content="Report broken" MinHeight="54" FontSize="20" Margin="6,0"
                         HorizontalAlignment="Stretch" />
               </StackPanel>
             </ScrollViewer>
@@ -102,6 +105,8 @@
               <StackPanel Margin="40,24" MaxWidth="760" Spacing="16">
                 <TextBlock FontSize="16" FontWeight="SemiBold" Foreground="#66C0F4" TextWrapping="Wrap"
                            Text="After installing or uninstalling, restart your Steam Frame. Most mods need it to work." />
+                <TextBlock x:Name="BrokenText" FontSize="17" FontWeight="Bold" Foreground="#FF7A6B" TextWrapping="Wrap"
+                           IsVisible="False" />
                 <ContentControl x:Name="DetailReadme" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" />
                 <TextBlock x:Name="DetailText"
                            FontSize="18" LineHeight="28" TextWrapping="Wrap" Foreground="#C6D4DF" />
@@ -124,6 +129,8 @@
           <Button x:Name="SortZA" Classes="nav" />
           <Button x:Name="SortMost" Classes="nav" />
           <Button x:Name="SortLeast" Classes="nav" />
+          <Button x:Name="SortRecent" Classes="nav" />
+          <Button x:Name="SortNew" Classes="nav" />
         </StackPanel>
       </Border>
     </Border>
@@ -182,6 +189,18 @@
                   <Border x:Name="HourToggleTrack" Grid.Column="1" Classes="track"><Border Classes="knob" /></Border>
                 </Grid>
               </Button>
+              <TextBlock Classes="heading" Text="Mod backup" />
+              <Border Classes="row">
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <StackPanel VerticalAlignment="Center" Spacing="4" Margin="0,0,16,0">
+                    <TextBlock Classes="rowtitle" Text="Installed mods" />
+                    <TextBlock x:Name="BackupStatus" Classes="rowtext" TextWrapping="Wrap"
+                               Text="Save a list of your mods and install them again later" />
+                  </StackPanel>
+                  <Button x:Name="SaveBackup" Grid.Column="1" Content="Save list" MinWidth="150" Margin="0,0,10,0" />
+                  <Button x:Name="RestoreBackup" Grid.Column="2" Content="Restore" MinWidth="150" />
+                </Grid>
+              </Border>
               <TextBlock Classes="heading" Text="Reframed" />
               <Border Classes="row">
                 <Grid ColumnDefinitions="*,Auto">
@@ -345,9 +364,9 @@
           <Border Grid.Row="2" Background="#141519" Padding="14">
             <ScrollViewer x:Name="ConfirmScroll">
               <StackPanel>
+                <ContentControl x:Name="ConfirmNotes" HorizontalContentAlignment="Stretch" />
                 <TextBlock x:Name="ConfirmScript" FontFamily="Consolas, DejaVu Sans Mono, monospace"
                            FontSize="14" TextWrapping="Wrap" />
-                <ContentControl x:Name="ConfirmNotes" HorizontalContentAlignment="Stretch" />
               </StackPanel>
             </ScrollViewer>
           </Border>
@@ -454,6 +473,7 @@
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0" Spacing="12">
           <Button x:Name="Stop" Content="Stop" />
           <Button x:Name="CopyLog" Content="Copy log" />
+          <Button x:Name="Reboot" IsVisible="False" />
           <Button x:Name="Done" Classes="green" Content="Done" MinWidth="160" />
         </StackPanel>
       </Grid>

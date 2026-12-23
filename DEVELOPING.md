@@ -76,6 +76,8 @@ Put a `.json` file in `mods/`:
   mods folder. It is cropped to a wide banner on the mod page.
 - `gradient` is two or more colors, used when there is no `cover` or it fails to load. Without either,
   the app picks colors itself.
+- `brokenOn` is a list of SteamOS versions the mod is known not to work on, such as `["3.8"]`, and
+  `brokenNote` says why. Headsets on those versions see a warning. `"3.8"` also covers `3.8.1`.
 - Changing `version` makes installed copies show "Update available". Update runs `install` again.
 
 Turn a one-line command into lines like this: put each `&&` step on its own line, and replace a

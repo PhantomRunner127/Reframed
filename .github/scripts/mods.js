@@ -36,10 +36,14 @@ function validate(mod) {
   const errors = [];
   if (!mod || typeof mod !== 'object') return ['The file must contain a JSON object.'];
   if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(mod.id || '')) errors.push('"id" must use only a-z, 0-9, ".", "_" or "-".');
-  for (const key of ['name', 'author', 'version', 'category', 'summary', 'description', 'homepage', 'cover', 'check', 'after']) {
+  for (const key of ['name', 'author', 'version', 'category', 'summary', 'description', 'homepage', 'cover', 'check', 'after', 'brokenNote']) {
     if (mod[key] !== undefined && typeof mod[key] !== 'string') errors.push(`"${key}" must be text.`);
   }
   if (mod.readme !== undefined && typeof mod.readme !== 'boolean') errors.push('"readme" must be true or false.');
+  const broken = mod.brokenOn;
+  if (broken !== undefined && !(Array.isArray(broken) && broken.every((v) => /^\d+(\.\d+)*$/.test(v)))) {
+    errors.push('"brokenOn" must be a list of SteamOS versions such as ["3.8"].');
+  }
   if (!text(mod.name).trim()) errors.push('A name is required.');
   if (!text(mod.install).trim()) errors.push('Install commands are required.');
   for (const key of ['install', 'uninstall']) {

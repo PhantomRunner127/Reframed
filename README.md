@@ -48,6 +48,10 @@ Mods run commands with full access to your files, so only install ones you trust
 
 If a mod fails, open **Settings > Logs**, pick the entry and press **Copy log** to share what happened. Reframed also keeps the last mod list it loaded, so it still opens without a connection.
 
+Press **Favorite** on a mod to keep it in its own tab. **Report broken** opens a filled-in GitHub issue for that mod.
+
+To keep your mod list through a reset, use **Settings > General > Save list**, copy `reframed-mods.json` from the headset's home folder somewhere safe, then put it back and press **Restore**.
+
 ## Request a mod
 
 Want a mod added that is not yours? Open the [Request a mod form](https://github.com/PhantomRunner127/Reframed/issues/new?template=suggest-mod.yml) and paste its link.

@@ -9,6 +9,8 @@ sealed class Preferences
     public bool CheckUpdatesAtStartup { get; set; } = true;
     public bool ShowClock { get; set; } = true;
     public bool TwentyFourHour { get; set; } = true;
+    public List<string> Favorites { get; set; } = [];
+    public Dictionary<string, DateTime> FirstSeen { get; set; } = [];
     public string Sort { get; set; } = "SortAZ";
 
     static string Location => Path.Combine(

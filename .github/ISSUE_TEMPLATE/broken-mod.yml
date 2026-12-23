@@ -1,0 +1,29 @@
+name: Report a broken mod
+description: Tell us a mod does not work
+title: "[Broken] "
+body:
+  - type: input
+    id: mod
+    attributes:
+      label: Mod name
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Mod version
+  - type: input
+    id: steamos
+    attributes:
+      label: SteamOS version
+  - type: input
+    id: reframed
+    attributes:
+      label: Reframed version
+  - type: textarea
+    id: details
+    attributes:
+      label: What went wrong
+      description: What you did and what happened. Paste the log if you have one, after removing anything personal.
+    validations:
+      required: true

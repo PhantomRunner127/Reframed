@@ -25,6 +25,8 @@ public sealed partial record Mod
     public string Uninstall { get; init; } = "";
     public string? Check { get; init; }
     public string? After { get; init; }
+    public string[]? BrokenOn { get; init; }
+    public string? BrokenNote { get; init; }
 
     [GeneratedRegex("^[a-z0-9][a-z0-9._-]{0,63}$")]
     private static partial Regex IdPattern();

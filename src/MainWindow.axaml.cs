@@ -102,6 +102,7 @@ public partial class MainWindow : Window
             if (ReferenceEquals(e.Source, Get<Border>("SortMenu"))) CloseSort();
         };
         ShowSort();
+        SetUpExtras();
         OnClick("Cancel", CloseConfirm);
         OnClick("Run", () => _confirmed());
         OnClick("UpdateApp", AskUpdate);
@@ -144,7 +145,8 @@ public partial class MainWindow : Window
     }
 
     static readonly (string Name, string Label)[] Sorts =
-        [("SortAZ", "A to Z"), ("SortZA", "Z to A"), ("SortMost", "Most downloads"), ("SortLeast", "Fewest downloads")];
+        [("SortAZ", "A to Z"), ("SortZA", "Z to A"), ("SortMost", "Most downloads"), ("SortLeast", "Fewest downloads"),
+         ("SortRecent", "Recently updated"), ("SortNew", "New mods first")];
 
     void ShowSort()
     {
@@ -192,6 +194,8 @@ public partial class MainWindow : Window
         "SortZA" => _catalog.OrderByDescending(m => m.Name),
         "SortMost" => _catalog.OrderByDescending(m => _downloads.GetValueOrDefault(m.Id)),
         "SortLeast" => _catalog.OrderBy(m => _downloads.GetValueOrDefault(m.Id)),
+        "SortRecent" => _catalog.OrderByDescending(m => _releases.GetValueOrDefault(m.Id)?.When ?? DateTimeOffset.MinValue),
+        "SortNew" => _catalog.OrderByDescending(m => _preferences.FirstSeen.GetValueOrDefault(m.Id)),
         _ => _catalog,
     };
 
@@ -286,6 +290,7 @@ public partial class MainWindow : Window
         }
         _loading = false;
 
+        RememberMods();
         RefreshLibrary();
         FocusTile();
     }
@@ -298,7 +303,7 @@ public partial class MainWindow : Window
     void RefreshLibrary()
     {
         var outdated = Outdated();
-        _tabs = [AllMods, InstalledMods, .. outdated.Count > 0 ? new[] { Updates } : [],
+        _tabs = [AllMods, .. _catalog.Any(IsFavorite) ? new[] { FavoriteMods } : [], InstalledMods, .. outdated.Count > 0 ? new[] { Updates } : [],
             .. _catalog.Select(m => m.Category).Distinct().Order()];
         if (!_tabs.Contains(_tab)) _tab = AllMods;
 
@@ -328,6 +333,10 @@ public partial class MainWindow : Window
         var checks = _catalog.Select(async mod => (mod.Id, Latest: await ModUpdates.LatestAsync(mod))).ToList();
         foreach (var (id, latest) in await Task.WhenAll(checks))
             if (latest is not null) _latest[id] = latest;
+        var notes = _catalog.Where(m => _latest.ContainsKey(m.Id))
+            .Select(async mod => (mod.Id, Release: await Releases.LoadAsync(mod, _latest[mod.Id]))).ToList();
+        foreach (var (id, release) in await Task.WhenAll(notes))
+            if (release is not null) _releases[id] = release;
         _checkingMods = false;
 
         if (Get<Border>("Console").IsVisible || Get<Border>("Confirm").IsVisible
@@ -400,7 +409,9 @@ public partial class MainWindow : Window
             var installed = _runner.InstalledVersion(mod);
             if (_tab == InstalledMods && installed is null) continue;
             if (_tab == Updates && !HasUpdate(mod, installed)) continue;
-            if (_tab != AllMods && _tab != InstalledMods && _tab != Updates && mod.Category != _tab) continue;
+            if (_tab == FavoriteMods && !IsFavorite(mod)) continue;
+            if (_tab != AllMods && _tab != InstalledMods && _tab != Updates && _tab != FavoriteMods
+                && mod.Category != _tab) continue;
             if (!$"{mod.Name}\n{mod.Author}\n{mod.Summary}".Contains(query, StringComparison.OrdinalIgnoreCase))
                 continue;
 
@@ -408,7 +419,7 @@ public partial class MainWindow : Window
             {
                 Classes = { "tile" }, Tag = mod,
                 Content = Visuals.Tile(mod, installed, HasUpdate(mod, installed), _art.GetValueOrDefault(mod.Id),
-                    _downloads.GetValueOrDefault(mod.Id, -1)),
+                    _downloads.GetValueOrDefault(mod.Id, -1), IsBroken(mod), IsNew(mod), IsFavorite(mod)),
             };
             tile.Click += (_, _) => { Sounds.Play(Sounds.Open); OpenPage(mod); };
             tile.PointerEntered += (_, _) =>
@@ -478,6 +489,10 @@ public partial class MainWindow : Window
         Get<TextBlock>("DetailText").Text =
             string.IsNullOrWhiteSpace(mod.Description) ? mod.Summary : mod.Description;
         _ = ShowReadmeDescriptionAsync(mod);
+        var warning = Get<TextBlock>("BrokenText");
+        warning.IsVisible = IsBroken(mod);
+        warning.Text = IsBroken(mod) ? BrokenWarning(mod) : "";
+        Get<Button>("Favorite").Content = IsFavorite(mod) ? "★  Favorited" : "☆  Favorite";
         Get<Border>("Hero").Background = _art.TryGetValue(mod.Id, out var art) && art.PixelSize.Width > art.PixelSize.Height
             ? new ImageBrush(art) { Stretch = Stretch.UniformToFill, Opacity = 0.6 }
             : Visuals.Gradient(mod);
@@ -666,9 +681,12 @@ public partial class MainWindow : Window
         if (_open is not { } mod) return;
         _uninstalling = uninstall;
         _confirmed = async () => { Sounds.Play(Sounds.Launch); await RunModAsync(); };
-        ShowConfirm($"{(uninstall ? "Uninstall" : "Install")} {mod.Name}?",
-            "These commands will run on your headset. Only continue if you trust this mod.",
+        var updating = !uninstall && HasUpdate(mod, _runner.InstalledVersion(mod));
+        ShowConfirm($"{(uninstall ? "Uninstall" : updating ? "Update" : "Install")} {mod.Name}?",
+            "These commands will run on your headset. Only continue if you trust this mod."
+            + (!uninstall && IsBroken(mod) ? "\n" + BrokenWarning(mod) : ""),
             uninstall ? mod.Uninstall : mod.Install, "Run");
+        if (updating) Get<ContentControl>("ConfirmNotes").Content = NotesFor([mod]);
     }
 
     void ShowConfirm(string title, string note, string details, string action)
@@ -692,7 +710,7 @@ public partial class MainWindow : Window
         Get<Border>("Confirm").IsVisible = false;
         if (Get<Grid>("SettingsScreen").IsVisible)
         {
-            FocusButton("RemoveApp");
+            FocusButton(Get<Button>("Run").Content as string == "Remove" ? "RemoveApp" : "RestoreBackup");
             return;
         }
         Get<Grid>("Page").IsEnabled = true;
@@ -771,10 +789,11 @@ public partial class MainWindow : Window
 
     IEnumerable<Button> SectionControls => _section switch
     {
-        "General" => Visible("SoundsToggle", "CountToggle", "RemoveApp"),
+        "General" => Visible("SoundsToggle", "CountToggle", "ClockToggle", "HourToggle", "SaveBackup",
+            "RestoreBackup", "RemoveApp"),
         "Logs" => Get<StackPanel>("LogList").Children.OfType<Button>(),
-        "About" => Visible("RepoLink", "IssueLink", "SubmitLink"),
-        _ => Visible("CheckUpdates", "UpdateAllMods", "UpdatesToggle"),
+        "About" => Visible("RepoLink", "IssueLink", "SubmitLink", "RequestLink", "RemovalLink"),
+        _ => Visible("CheckUpdates", "UpdateAllMods", "Changelog", "UpdatesToggle"),
     };
 
     void ShowLogs()
@@ -818,6 +837,7 @@ public partial class MainWindow : Window
 
         Sounds.Play(Sounds.Open);
         _viewingLog = true;
+        ShowReboot(false);
         Get<TextBlock>("ConsoleTitle").Text = log.Title;
         Get<SelectableTextBlock>("LogText").Text = text;
         Get<Grid>("InputRow").IsVisible = false;
@@ -1047,17 +1067,22 @@ public partial class MainWindow : Window
     {
         var mods = Outdated();
         if (mods.Count == 0) return;
-        _confirmed = async () => { Sounds.Play(Sounds.Launch); await RunModUpdatesAsync(mods); };
+        _confirmed = async () =>
+        {
+            Sounds.Play(Sounds.Launch);
+            await RunModBatchAsync(mods, "Updating mods...", "Mods updated", "Some mods were not updated");
+        };
         ShowConfirm($"Update {mods.Count} mod{(mods.Count == 1 ? "" : "s")}?",
             "These commands will run on your headset. Only continue if you trust these mods.",
             string.Join("\n\n", mods.Select(m =>
                 $"{m.Name}: {_runner.InstalledVersion(m)} to {Target(m)}\n{m.Install}")),
             "Update all");
+        Get<ContentControl>("ConfirmNotes").Content = NotesFor(mods);
     }
 
-    async Task RunModUpdatesAsync(List<Mod> mods)
+    async Task RunModBatchAsync(List<Mod> mods, string running, string succeeded, string partly)
     {
-        await RunInConsoleAsync("Updating mods...", async write =>
+        await RunInConsoleAsync(running, async write =>
         {
             var failed = new List<string>();
             foreach (var mod in mods)
@@ -1073,7 +1098,7 @@ public partial class MainWindow : Window
             if (failed.Count > 0) write($"\nFailed: {string.Join(", ", failed)}\n");
             write("\nRestart your Steam Frame if a change does not work yet.\n");
             return failed.Count == 0;
-        }, "Mods updated", "Some mods were not updated");
+        }, succeeded, partly);
     }
 
     async Task RunModAsync()
@@ -1116,6 +1141,7 @@ public partial class MainWindow : Window
         Get<Button>("Done").IsVisible = false;
         Get<Button>("CopyLog").IsVisible = false;
         _viewingLog = false;
+        ShowReboot(false);
 
         void Write(string chunk) => Dispatcher.UIThread.Post(() =>
         {
@@ -1140,6 +1166,7 @@ public partial class MainWindow : Window
         var done = Get<Button>("Done");
         done.Content = "Done";
         done.IsVisible = true;
+        ShowReboot(ok);
         Dispatcher.UIThread.Post(() => done.Focus(NavigationMethod.Directional), DispatcherPriority.Background);
     }
 
@@ -1198,7 +1225,7 @@ public partial class MainWindow : Window
             if (key == Key.Enter && _input.IsFocused) SendInput();
             else if (key == Key.Escape && !_running) CloseConsole();
             else if (key is Key.Left or Key.Right && !typing)
-                MoveFocus(Visible("Yes", "No", "Send", "Stop", "CopyLog", "Done"), step);
+                MoveFocus(Visible("Yes", "No", "Send", "Stop", "CopyLog", "Reboot", "Done"), step);
             else return false;
             return true;
         }
@@ -1270,7 +1297,8 @@ public partial class MainWindow : Window
             else if (key is Key.Up or Key.Down && reading)
                 scroll.Offset = scroll.Offset.WithY(scroll.Offset.Y + step * 90);
             else if (key is Key.Up or Key.Down)
-                MoveFocus(Visible("Install", "Uninstall", "OpenReadme", "Screenshots", "Homepage", "Back"), step);
+                MoveFocus(Visible("Install", "Uninstall", "Favorite", "OpenReadme", "Screenshots", "Homepage", "ReportMod",
+                    "Back"), step);
             else return key is Key.Left or Key.Right;
             return true;
         }
