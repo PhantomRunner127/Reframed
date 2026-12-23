@@ -7,7 +7,7 @@ if [ ! -f "$dir/Reframed" ]; then
     exit 1
 fi
 rm -f "$data/applications/reframed.desktop"
-rm -rf "$data/Reframed/installed" "$data/Reframed/preview" "$HOME/.net/Reframed"
+rm -rf "$data/Reframed/installed" "$data/Reframed/preview" "$data/Reframed/preferences.json" "$HOME/.net/Reframed"
 rmdir "$data/Reframed" 2>/dev/null || true
 rm -f "$dir/Reframed" "$dir/add-to-menu.sh" "$dir/icon.png" "$dir/settings.json" "$dir/mods/"*.json "$dir/uninstall.sh" "$dir/update.sh"
 rmdir "$dir/mods" "$dir" 2>/dev/null || true

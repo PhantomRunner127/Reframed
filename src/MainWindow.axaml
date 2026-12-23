@@ -36,7 +36,7 @@
         </StackPanel>
         <TextBox x:Name="Search" Grid.Column="1" Width="300" PlaceholderText="Search mods" />
         <Button x:Name="Refresh" Grid.Column="2" Content="Refresh" MinHeight="44" Margin="0,0,12,0" />
-        <Button x:Name="RemoveApp" Grid.Column="3" Content="Remove app" MinHeight="44" Margin="0,0,12,0" />
+        <Button x:Name="SettingsButton" Grid.Column="3" Content="Settings" MinHeight="44" Margin="0,0,12,0" />
         <Button x:Name="Quit" Grid.Column="4" Content="Exit" MinHeight="44" Margin="0,0,20,0" />
         <TextBlock x:Name="Clock" Grid.Column="5" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
       </Grid>
@@ -93,10 +93,27 @@
             <TextBlock Text="Select" VerticalAlignment="Center" />
             <Border Classes="hint"><TextBlock Text="B / Esc" /></Border>
             <TextBlock Text="Back" VerticalAlignment="Center" />
+            <Border Classes="hint"><TextBlock Text="Start / F1" /></Border>
+            <TextBlock Text="Settings" VerticalAlignment="Center" />
           </StackPanel>
         </Grid>
       </Border>
     </Grid>
+
+    <Border x:Name="SettingsScreen" Background="#D9000000" IsVisible="False">
+      <Border Background="#23262E" Padding="32" Width="620" VerticalAlignment="Center" HorizontalAlignment="Center">
+        <StackPanel x:Name="SettingsList" Spacing="12">
+          <TextBlock Text="Settings" FontSize="28" FontWeight="Bold" Margin="0,0,0,8" />
+          <Button x:Name="SoundsToggle" HorizontalAlignment="Stretch" />
+          <Button x:Name="ControllerToggle" HorizontalAlignment="Stretch" />
+          <Button x:Name="UpdatesToggle" HorizontalAlignment="Stretch" />
+          <Button x:Name="CheckUpdates" HorizontalAlignment="Stretch" Content="Check for updates" />
+          <TextBlock x:Name="UpdateStatus" Foreground="#C6D4DF" TextWrapping="Wrap" />
+          <Button x:Name="RemoveApp" HorizontalAlignment="Stretch" Content="Remove Reframed" />
+          <Button x:Name="SettingsDone" Classes="green" HorizontalAlignment="Stretch" Content="Done" />
+        </StackPanel>
+      </Border>
+    </Border>
 
     <Border x:Name="Confirm" Background="#D9000000" IsVisible="False">
       <Border Background="#23262E" Padding="32" Width="820" MaxHeight="620"

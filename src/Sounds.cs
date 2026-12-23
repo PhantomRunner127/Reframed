@@ -42,9 +42,11 @@ static partial class Sounds
             .FirstOrDefault(File.Exists);
     }
 
+    public static bool Enabled { get; set; } = true;
+
     public static void Play(string name)
     {
-        if (Folder is null) return;
+        if (!Enabled || Folder is null) return;
         var file = Path.Combine(Folder, name + ".wav");
         var now = Environment.TickCount64;
         if (!File.Exists(file) || (name == Move && now - _lastPlayed < 60)) return;

@@ -20,7 +20,7 @@ When a new version is out, an **Update** button appears in Reframed. Press it, t
 
 Uninstall any mods you no longer want first, because removing Reframed leaves them installed.
 
-Then press **Remove app** inside Reframed, or run:
+Then press **Settings**, then **Remove Reframed** inside Reframed, or run:
 
 ```sh
 sh ~/Reframed/uninstall.sh

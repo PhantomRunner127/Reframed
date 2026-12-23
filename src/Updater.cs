@@ -16,17 +16,20 @@ static class Updater
     public static Version? Newer(string tag) =>
         Version.TryParse(tag.TrimStart('v', 'V'), out var parsed) && Trim(parsed) > Current ? Trim(parsed) : null;
 
-    public static async Task<Version?> CheckAsync()
+    public static async Task<(Version? Newer, string Message)> CheckAsync()
     {
         try
         {
             using var release = JsonDocument.Parse(await Http.Client.GetStringAsync(Api));
-            return Newer(release.RootElement.GetProperty("tag_name").GetString() ?? "");
+            var tag = release.RootElement.GetProperty("tag_name").GetString() ?? "";
+            return Newer(tag) is { } version
+                ? (version, $"Version {version} is available. You have {CurrentText}.")
+                : (null, $"You are up to date. You have {CurrentText}, the latest release is {tag}.");
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException
                                       or KeyNotFoundException or InvalidOperationException)
         {
-            return null;
+            return (null, $"Could not check for updates: {e.Message}");
         }
     }
 

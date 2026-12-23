@@ -1,0 +1,31 @@
+using System.Text.Json;
+
+namespace Reframed;
+
+sealed class Preferences
+{
+    public bool Sounds { get; set; } = true;
+    public bool Controller { get; set; } = true;
+    public bool CheckUpdatesAtStartup { get; set; } = true;
+
+    static string Location => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData,
+            Environment.SpecialFolderOption.Create),
+        "Reframed", "preferences.json");
+
+    public static Preferences Load()
+    {
+        try { return JsonSerializer.Deserialize<Preferences>(File.ReadAllText(Location)) ?? new(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return new(); }
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Location)!);
+            File.WriteAllText(Location, JsonSerializer.Serialize(this));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+}

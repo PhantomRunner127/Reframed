@@ -26,6 +26,9 @@ public partial class MainWindow : Window
     bool _uninstalling, _running, _loading, _closeWhenDone;
     Action _confirmed = () => { };
     Version? _update;
+    string _updateMessage = "";
+    readonly Preferences _preferences = Preferences.Load();
+    readonly Gamepad _gamepad = new();
 
     public MainWindow() : this([]) { }
 
@@ -38,6 +41,12 @@ public partial class MainWindow : Window
         _search.TextChanged += (_, _) => ShowTiles();
         Get<ScrollViewer>("Scroller").SizeChanged += (_, _) => SizeTiles();
         OnClick("Refresh", async () => { await ReloadAsync(); await CheckForUpdateAsync(); });
+        OnClick("SettingsButton", OpenSettings);
+        OnClick("SettingsDone", CloseSettings);
+        OnClick("SoundsToggle", () => Toggle(() => _preferences.Sounds = !_preferences.Sounds));
+        OnClick("ControllerToggle", () => Toggle(() => _preferences.Controller = !_preferences.Controller));
+        OnClick("UpdatesToggle", () => Toggle(() => _preferences.CheckUpdatesAtStartup = !_preferences.CheckUpdatesAtStartup));
+        OnClick("CheckUpdates", async () => await CheckFromSettingsAsync());
         OnClick("Quit", Close);
         OnClick("Back", ClosePage);
         foreach (var name in new[] { "Refresh", "Homepage", "Yes", "No", "Send", "Stop", "Done" })
@@ -64,6 +73,9 @@ public partial class MainWindow : Window
 
         if (OperatingSystem.IsLinux()) WindowState = WindowState.FullScreen;
 
+        Sounds.Enabled = _preferences.Sounds;
+        DispatcherTimer.Run(() => { PollGamepad(); return true; }, TimeSpan.FromMilliseconds(16));
+
         var clock = Get<TextBlock>("Clock");
         clock.Text = DateTime.Now.ToString("HH:mm");
         DispatcherTimer.Run(() => { clock.Text = DateTime.Now.ToString("HH:mm"); return true; },
@@ -72,7 +84,7 @@ public partial class MainWindow : Window
         Opened += async (_, _) =>
         {
             await ReloadAsync();
-            await CheckForUpdateAsync();
+            if (_preferences.CheckUpdatesAtStartup) await CheckForUpdateAsync();
             await ScreenshotIfAskedAsync(args);
         };
     }
@@ -315,6 +327,11 @@ public partial class MainWindow : Window
     {
         Sounds.Play(Sounds.HideModal);
         Get<Border>("Confirm").IsVisible = false;
+        if (Get<Border>("SettingsScreen").IsVisible)
+        {
+            FocusButton("RemoveApp");
+            return;
+        }
         Get<Grid>("Page").IsEnabled = true;
         if (_open is null) FocusTile();
         else Get<Button>("Install").Focus(NavigationMethod.Directional);
@@ -359,11 +376,66 @@ public partial class MainWindow : Window
 
     async Task CheckForUpdateAsync()
     {
-        _update = await Updater.CheckAsync();
+        (_update, _updateMessage) = await Updater.CheckAsync();
         var button = Get<Button>("UpdateApp");
         button.IsVisible = _update is not null;
         button.Content = $"Update to v{_update}";
     }
+
+    void OpenSettings()
+    {
+        Sounds.Play(Sounds.ShowModal);
+        Get<Grid>("Page").IsEnabled = false;
+        Get<Border>("SettingsScreen").IsVisible = true;
+        _updateMessage = _update is null ? $"You have version {Updater.CurrentText}." : _updateMessage;
+        ShowSettings();
+        FocusButton("SoundsToggle");
+    }
+
+    void CloseSettings()
+    {
+        Sounds.Play(Sounds.HideModal);
+        Get<Border>("SettingsScreen").IsVisible = false;
+        Get<Grid>("Page").IsEnabled = true;
+        if (_open is null) FocusTile();
+        else FocusButton("Install");
+    }
+
+    void Toggle(Action change)
+    {
+        change();
+        Sounds.Enabled = _preferences.Sounds;
+        Sounds.Play(Sounds.Activate);
+        _preferences.Save();
+        ShowSettings();
+    }
+
+    void ShowSettings()
+    {
+        static string State(bool on) => on ? "On" : "Off";
+        Get<Button>("SoundsToggle").Content = $"Sounds: {State(_preferences.Sounds)}";
+        Get<Button>("ControllerToggle").Content = $"Controller: {State(_preferences.Controller)}";
+        Get<Button>("UpdatesToggle").Content = $"Check for updates at startup: {State(_preferences.CheckUpdatesAtStartup)}";
+        Get<Button>("CheckUpdates").Content = _update is null ? "Check for updates" : $"Update to v{_update}";
+        Get<TextBlock>("UpdateStatus").Text = _updateMessage;
+    }
+
+    async Task CheckFromSettingsAsync()
+    {
+        Sounds.Play(Sounds.Activate);
+        if (_update is not null)
+        {
+            AskUpdate();
+            return;
+        }
+        Get<TextBlock>("UpdateStatus").Text = "Checking...";
+        await CheckForUpdateAsync();
+        ShowSettings();
+    }
+
+    void FocusButton(string name) =>
+        Dispatcher.UIThread.Post(() => Get<Button>(name).Focus(NavigationMethod.Directional),
+            DispatcherPriority.Background);
 
     void AskUpdate()
     {
@@ -414,6 +486,7 @@ public partial class MainWindow : Window
         text.Text = "";
         Get<Grid>("Page").IsEnabled = false;
         Get<Border>("Confirm").IsVisible = false;
+        Get<Border>("SettingsScreen").IsVisible = false;
         Get<Border>("Console").IsVisible = true;
         Get<Grid>("InputRow").IsVisible = !ModRunner.Preview;
         Get<Button>("Stop").IsVisible = true;
@@ -466,61 +539,117 @@ public partial class MainWindow : Window
 
     void HandleKey(object? sender, KeyEventArgs e)
     {
+        if (Navigate(e.Key)) e.Handled = true;
+    }
+
+    void PollGamepad()
+    {
+        var pressed = _gamepad.Poll();
+        if (!_preferences.Controller || !IsActive) return;
+        foreach (var button in pressed)
+            Press(button);
+    }
+
+    void Press(Pad button)
+    {
+        var key = button switch
+        {
+            Pad.Up => Key.Up, Pad.Down => Key.Down, Pad.Left => Key.Left, Pad.Right => Key.Right,
+            Pad.A => Key.Enter, Pad.B => Key.Escape, Pad.LB => Key.Q, Pad.RB => Key.E, _ => Key.F1,
+        };
+        if (Navigate(key) || key != Key.Enter) return;
+        if (FocusManager?.GetFocusedElement() is Button { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } focused)
+            focused.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        else if (!Get<Border>("Console").IsVisible && _open is null)
+            FocusTile();
+    }
+
+    bool Navigate(Key key)
+    {
         var typing = FocusManager?.GetFocusedElement() is TextBox;
+        var step = key is Key.Left or Key.Up ? -1 : 1;
 
         if (Get<Border>("Console").IsVisible)
         {
-            if (e.Key == Key.Enter && _input.IsFocused) { SendInput(); e.Handled = true; }
-            else if (e.Key == Key.Escape && !_running) { CloseConsole(); e.Handled = true; }
-            return;
+            if (key == Key.Enter && _input.IsFocused) SendInput();
+            else if (key == Key.Escape && !_running) CloseConsole();
+            else if (key is Key.Left or Key.Right && !typing)
+                MoveFocus(Visible("Yes", "No", "Send", "Stop", "Done"), step);
+            else return false;
+            return true;
         }
         if (Get<Border>("Confirm").IsVisible)
         {
-            if (e.Key == Key.Escape) CloseConfirm();
-            else if (e.Key is Key.Left or Key.Right)
-                MoveFocus([Get<Button>("Cancel"), Get<Button>("Run")], e.Key == Key.Left ? -1 : 1);
-            else return;
-            e.Handled = true;
-            return;
+            if (key == Key.Escape) CloseConfirm();
+            else if (key is Key.Left or Key.Right) MoveFocus(Visible("Cancel", "Run"), step);
+            else return false;
+            return true;
+        }
+        if (Get<Border>("SettingsScreen").IsVisible)
+        {
+            if (key is Key.Escape or Key.F1) CloseSettings();
+            else if (key is Key.Up or Key.Down)
+                MoveFocus(Visible("SoundsToggle", "ControllerToggle", "UpdatesToggle", "CheckUpdates", "RemoveApp",
+                    "SettingsDone"), step);
+            else return false;
+            return true;
+        }
+        if (key == Key.F1)
+        {
+            OpenSettings();
+            return true;
         }
         if (_open is not null)
         {
-            if (e.Key == Key.Escape) ClosePage();
-            else if (e.Key is Key.Left or Key.Right) MoveFocus(
-                new[] { "Install", "Uninstall", "Homepage", "Back" }.Select(Get<Button>).Where(b => b.IsVisible),
-                e.Key == Key.Left ? -1 : 1);
-            else if (e.Key is Key.Up or Key.Down)
+            if (key == Key.Escape) ClosePage();
+            else if (key is Key.Left or Key.Right) MoveFocus(Visible("Install", "Uninstall", "Homepage", "Back"), step);
+            else if (key is Key.Up or Key.Down)
             {
                 var scroll = Get<ScrollViewer>("DetailScroll");
-                if (e.Key == Key.Up) scroll.LineUp(); else scroll.LineDown();
+                if (key == Key.Up) scroll.LineUp(); else scroll.LineDown();
             }
-            else return;
-            e.Handled = true;
-            return;
+            else return false;
+            return true;
         }
 
         if (typing)
         {
-            if (e.Key == Key.Escape) _search.Text = "";
-            if (e.Key is Key.Escape or Key.Enter or Key.Down) { _lastTile = null; FocusTile(); e.Handled = true; }
-            return;
+            if (key == Key.Escape) _search.Text = "";
+            if (key is not (Key.Escape or Key.Enter or Key.Down)) return false;
+            _lastTile = null;
+            FocusTile();
+            return true;
+        }
+
+        var header = Visible("UpdateApp", "Refresh", "SettingsButton", "Quit").ToList();
+        if (header.Any(b => b.IsFocused))
+        {
+            if (key is Key.Left or Key.Right) MoveFocus(header, step);
+            else if (key is Key.Down or Key.Escape) FocusTile();
+            else if (key is not Key.Up) return false;
+            return true;
         }
 
         var tiles = TileButtons.ToList();
         var perRow = Math.Max(1, tiles.Count(t => tiles.Count > 0 && t.Bounds.Y == tiles[0].Bounds.Y));
-        switch (e.Key)
+        switch (key)
         {
             case Key.Q or Key.PageUp: Cycle(-1); break;
             case Key.E or Key.PageDown: Cycle(1); break;
             case Key.Left: MoveFocus(tiles, -1); break;
             case Key.Right: MoveFocus(tiles, 1); break;
-            case Key.Up when tiles.FindIndex(t => t.IsFocused) < perRow: _search.Focus(); break;
+            case Key.Up when tiles.FindIndex(t => t.IsFocused) < perRow:
+                Sounds.Play(Sounds.Move);
+                Get<Button>("SettingsButton").Focus(NavigationMethod.Directional);
+                break;
             case Key.Up: MoveFocus(tiles, -perRow); break;
             case Key.Down: MoveFocus(tiles, perRow); break;
-            default: return;
+            default: return false;
         }
-        e.Handled = true;
+        return true;
     }
+
+    IEnumerable<Button> Visible(params string[] names) => names.Select(Get<Button>).Where(b => b.IsVisible);
 
     void Cycle(int step) => SelectTab(_tabs[(_tabs.IndexOf(_tab) + step + _tabs.Count) % _tabs.Count]);
 
@@ -542,7 +671,8 @@ public partial class MainWindow : Window
         if (i < 0 || i + 1 >= args.Length) return;
         var view = Array.IndexOf(args, "--view") is var v and >= 0 && v + 1 < args.Length ? args[v + 1] : "";
 
-        if (view == "remove") AskRemoveApp();
+        if (view == "settings") OpenSettings();
+        else if (view == "remove") AskRemoveApp();
         else if (view != "" && ModRunner.Preview && _catalog.FirstOrDefault() is { } mod)
         {
             OpenPage(mod);
