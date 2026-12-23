@@ -52,7 +52,6 @@ public partial class MainWindow : Window
 
         _search.TextChanged += (_, _) => ShowTiles();
         Get<ScrollViewer>("Scroller").SizeChanged += (_, _) => SizeTiles();
-        SizeChanged += (_, e) => Get<Border>("FeaturedFrame").Height = Math.Clamp(e.NewSize.Height * 0.31, 250, 380);
         OnClick("Refresh", async () => { await ReloadAsync(); await LoadDownloadsAsync(); await CheckModsAsync(); await CheckForUpdateAsync(); });
         OnClick("UpdateMods", AskUpdateMods);
         OnClick("UpdateAllMods", AskUpdateMods);
@@ -72,6 +71,10 @@ public partial class MainWindow : Window
         }
         OnClick("Quit", Close);
         OnClick("Back", ClosePage);
+        var readingArea = Get<ScrollViewer>("DetailScroll");
+        readingArea.GotFocus += (_, _) => Get<Border>("ReadingFrame").BorderBrush =
+            readingArea.IsFocused ? Brush.Parse("#66C0F4") : Brushes.Transparent;
+        readingArea.LostFocus += (_, _) => Get<Border>("ReadingFrame").BorderBrush = Brushes.Transparent;
         foreach (var name in new[] { "Refresh", "Homepage", "Yes", "No", "Send", "Stop", "Done" })
             OnClick(name, () => Sounds.Play(Sounds.Activate));
         OnClick("Install", () => Ask(uninstall: false));
@@ -449,9 +452,8 @@ public partial class MainWindow : Window
     {
         if (_featured == mod) return;
         _featured = mod;
-        var installed = _runner.InstalledVersion(mod);
         Get<TransitioningContentControl>("Featured").Content =
-            Visuals.Banner(mod with { Version = Target(mod) }, installed, HasUpdate(mod, installed), _art.GetValueOrDefault(mod.Id),
+            Visuals.Banner(mod with { Version = Target(mod) }, _art.GetValueOrDefault(mod.Id),
                 _downloads.GetValueOrDefault(mod.Id, -1));
         Get<TransitioningContentControl>("Ambient").Content = Visuals.Ambient(mod);
     }
@@ -484,7 +486,8 @@ public partial class MainWindow : Window
         install.Content = HasUpdate(mod, installed) ? "Update" : installed is null ? "Install" : "Reinstall";
         Get<Button>("Uninstall").IsVisible = installed is not null && mod.Uninstall.Length > 0;
         Get<Button>("Homepage").IsVisible = !string.IsNullOrWhiteSpace(mod.Homepage);
-        Get<Button>("OpenReadme").IsVisible = Get<Button>("Screenshots").IsVisible = Readme.Parse(mod.Homepage) is not null;
+        Get<Button>("Screenshots").IsVisible = Readme.Parse(mod.Homepage) is not null;
+        Get<Button>("OpenReadme").IsVisible = !mod.UseReadme && Get<Button>("Screenshots").IsVisible;
 
         Get<Grid>("Library").IsVisible = false;
         Get<Grid>("Details").IsVisible = true;
@@ -1249,14 +1252,26 @@ public partial class MainWindow : Window
         }
         if (_open is not null)
         {
+            var scroll = Get<ScrollViewer>("DetailScroll");
+            var reading = scroll.IsKeyboardFocusWithin;
             if (key == Key.Escape) ClosePage();
-            else if (key is Key.Left or Key.Right) MoveFocus(Visible("Install", "Uninstall", "OpenReadme", "Screenshots", "Homepage", "Back"), step);
-            else if (key is Key.Up or Key.Down)
+            else if (key is Key.PageUp) scroll.PageUp();
+            else if (key is Key.PageDown) scroll.PageDown();
+            else if (key is Key.Right && !reading)
             {
-                var scroll = Get<ScrollViewer>("DetailScroll");
-                scroll.Offset = scroll.Offset.WithY(scroll.Offset.Y + step * 90);
+                Sounds.Play(Sounds.Move);
+                scroll.Focus(NavigationMethod.Directional);
             }
-            else return false;
+            else if (key is Key.Left && reading)
+            {
+                Sounds.Play(Sounds.Move);
+                Get<Button>("Install").Focus(NavigationMethod.Directional);
+            }
+            else if (key is Key.Up or Key.Down && reading)
+                scroll.Offset = scroll.Offset.WithY(scroll.Offset.Y + step * 90);
+            else if (key is Key.Up or Key.Down)
+                MoveFocus(Visible("Install", "Uninstall", "OpenReadme", "Screenshots", "Homepage", "Back"), step);
+            else return key is Key.Left or Key.Right;
             return true;
         }
 

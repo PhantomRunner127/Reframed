@@ -100,14 +100,6 @@ static class Visuals
         block.Inlines.Add(new Run("FRAMED") { Foreground = Brushes.White });
     }
 
-    static Border Chip(string text, string background) => new()
-    {
-        Background = Brush.Parse(background),
-        CornerRadius = new CornerRadius(12),
-        Padding = new Thickness(12, 4),
-        Child = Text(text, 13, FontWeight.Bold),
-    };
-
     public static Control Tile(Mod mod, string? installed, bool update, Bitmap? art, int downloads)
     {
         var panel = new Panel { ClipToBounds = true };
@@ -169,7 +161,7 @@ static class Visuals
         return panel;
     }
 
-    public static Control Banner(Mod mod, string? installed, bool update, Bitmap? art, int downloads)
+    public static Control Banner(Mod mod, Bitmap? art, int downloads)
     {
         var panel = new Panel { ClipToBounds = true };
         panel.Children.Add(new Border
@@ -198,8 +190,8 @@ static class Visuals
         }
         else
         {
-            panel.Children.Add(Frame(230, -16, 0.14, new Thickness(0, -10, 170, 0)));
-            panel.Children.Add(Frame(230, 8, 0.24, new Thickness(0, 55, 70, 0)));
+            panel.Children.Add(Frame(120, -16, 0.14, new Thickness(0, -6, 100, 0)));
+            panel.Children.Add(Frame(120, 8, 0.24, new Thickness(0, 26, 50, 0)));
         }
         panel.Children.Add(new Border
         {
@@ -207,13 +199,9 @@ static class Visuals
                 Color.Parse("#E6121316"), Color.Parse("#99121316"), Color.Parse("#00121316")),
         });
 
-        var chips = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        chips.Children.Add(Chip(mod.Category.ToUpperInvariant(), "#33FFFFFF"));
-        if (installed is not null)
-            chips.Children.Add(Chip(update ? "UPDATE AVAILABLE" : "INSTALLED", update ? "#1A9FFF" : "#5BA32B"));
-
         var summary = Text(mod.Summary, 17, FontWeight.Normal, "#DCE6EE");
-        summary.MaxLines = 2;
+        summary.MaxLines = 1;
+        summary.TextWrapping = TextWrapping.NoWrap;
         summary.TextTrimming = TextTrimming.CharacterEllipsis;
         var name = Text("", 42, FontWeight.Black);
         Title(name, mod);
@@ -222,12 +210,12 @@ static class Visuals
 
         panel.Children.Add(new StackPanel
         {
-            Margin = new Thickness(32, 0, 32, 24),
-            MaxWidth = 640,
-            Spacing = 8,
+            Margin = new Thickness(32, 0),
+            MaxWidth = 760,
+            Spacing = 6,
             HorizontalAlignment = HorizontalAlignment.Left,
-            VerticalAlignment = VerticalAlignment.Bottom,
-            Children = { chips, name, summary, Text($"by {mod.Author}  ·  v{mod.Version}" + (downloads >= 0 ? $"  ·  {Downloads.Label(downloads)}" : ""), 13, FontWeight.SemiBold, "#8FA3B5") },
+            VerticalAlignment = VerticalAlignment.Center,
+            Children = { name, summary, Text($"by {mod.Author}  ·  v{mod.Version}" + (downloads >= 0 ? $"  ·  {Downloads.Label(downloads)}" : ""), 13, FontWeight.SemiBold, "#8FA3B5") },
         });
         return panel;
     }

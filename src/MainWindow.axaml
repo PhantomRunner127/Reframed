@@ -61,7 +61,7 @@
             <Button x:Name="UpdateApp" Classes="green" IsVisible="False" MinHeight="44"
                     HorizontalAlignment="Right" Margin="0,0,32,0" />
           </Panel>
-          <Border x:Name="FeaturedFrame" Grid.Row="1" Height="250" Margin="40,14,40,2" CornerRadius="10" ClipToBounds="True"
+          <Border x:Name="FeaturedFrame" Grid.Row="1" Height="138" Margin="40,14,40,2" CornerRadius="10" ClipToBounds="True"
                   BoxShadow="0 14 36 0 #99000000">
             <TransitioningContentControl x:Name="Featured" HorizontalContentAlignment="Stretch"
                                          VerticalContentAlignment="Stretch" />
@@ -73,32 +73,41 @@
                      IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Grid>
 
-        <Grid x:Name="Details" RowDefinitions="260,Auto,*" IsVisible="False">
-          <Border x:Name="Hero" Padding="40,24">
-            <StackPanel VerticalAlignment="Bottom" Spacing="6">
-              <TextBlock x:Name="DetailName" FontSize="44" FontWeight="Bold" TextWrapping="Wrap" />
-              <TextBlock x:Name="DetailByline" FontSize="16" Opacity="0.85" />
-            </StackPanel>
+        <Grid x:Name="Details" ColumnDefinitions="340,*" IsVisible="False">
+          <DockPanel Background="#2A2D33">
+            <Border x:Name="Hero" DockPanel.Dock="Top" MinHeight="180" Padding="24,20">
+              <StackPanel VerticalAlignment="Bottom" Spacing="6">
+                <TextBlock x:Name="DetailName" FontSize="34" FontWeight="Bold" TextWrapping="Wrap" />
+                <TextBlock x:Name="DetailByline" FontSize="15" Opacity="0.85" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+            <Button x:Name="Back" DockPanel.Dock="Bottom" Content="Back" MinHeight="58" FontSize="20" Margin="30,8,30,18"
+                    HorizontalAlignment="Stretch" />
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Margin="24,18,24,8" Spacing="8">
+                <Button x:Name="Install" Classes="green" MinHeight="68" FontSize="24" HorizontalAlignment="Stretch" />
+                <Button x:Name="Uninstall" Content="Uninstall" MinHeight="58" FontSize="20" Margin="6,0" HorizontalAlignment="Stretch" />
+                <Button x:Name="OpenReadme" Content="Open Read Me" MinHeight="58" FontSize="20" Margin="6,4,6,0"
+                        HorizontalAlignment="Stretch" />
+                <Button x:Name="Screenshots" Content="Screenshots" MinHeight="58" FontSize="20" Margin="6,0"
+                        HorizontalAlignment="Stretch" />
+                <Button x:Name="Homepage" Content="GitHub Repo" MinHeight="58" FontSize="20" Margin="6,0"
+                        HorizontalAlignment="Stretch" />
+              </StackPanel>
+            </ScrollViewer>
+          </DockPanel>
+          <Border x:Name="ReadingFrame" Grid.Column="1" BorderThickness="3" BorderBrush="Transparent">
+            <ScrollViewer x:Name="DetailScroll" Focusable="True" FocusAdorner="{x:Null}"
+                          HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Margin="40,24" MaxWidth="760" Spacing="16">
+                <TextBlock FontSize="16" FontWeight="SemiBold" Foreground="#66C0F4" TextWrapping="Wrap"
+                           Text="After installing or uninstalling, restart your Steam Frame. Most mods need it to work." />
+                <ContentControl x:Name="DetailReadme" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" />
+                <TextBlock x:Name="DetailText"
+                           FontSize="18" LineHeight="28" TextWrapping="Wrap" Foreground="#C6D4DF" />
+              </StackPanel>
+            </ScrollViewer>
           </Border>
-          <Border Grid.Row="1" Background="#2A2D33" Padding="40,16">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <Button x:Name="Install" Classes="green" MinWidth="220" FontSize="22" />
-              <Button x:Name="Uninstall" Content="Uninstall" />
-              <Button x:Name="OpenReadme" Content="Open Read Me" />
-              <Button x:Name="Screenshots" Content="Screenshots" />
-              <Button x:Name="Homepage" Content="GitHub Repo" />
-              <Button x:Name="Back" Content="Back" />
-            </StackPanel>
-          </Border>
-          <ScrollViewer x:Name="DetailScroll" Grid.Row="2">
-            <StackPanel Margin="40,24" MaxWidth="860" HorizontalAlignment="Left" Spacing="16">
-              <TextBlock FontSize="16" FontWeight="SemiBold" Foreground="#66C0F4" TextWrapping="Wrap"
-                         Text="After installing or uninstalling, restart your Steam Frame. Most mods need it to work." />
-              <ContentControl x:Name="DetailReadme" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" />
-              <TextBlock x:Name="DetailText"
-                         FontSize="18" LineHeight="28" TextWrapping="Wrap" Foreground="#C6D4DF" />
-            </StackPanel>
-          </ScrollViewer>
         </Grid>
       </Panel>
 
@@ -350,9 +359,40 @@
       </Border>
     </Border>
 
-    <Border x:Name="UpdateScreen" Background="#1B1D22" IsVisible="False">
-      <Border Background="#23262E" CornerRadius="10" Padding="48,40" Width="680"
-              VerticalAlignment="Center" HorizontalAlignment="Center" BoxShadow="0 14 36 0 #99000000">
+    <Border x:Name="UpdateScreen" IsVisible="False">
+      <Border.Background>
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+          <GradientStop Color="#0D1024" Offset="0" />
+          <GradientStop Color="#1B1745" Offset="0.55" />
+          <GradientStop Color="#35175C" Offset="1" />
+        </LinearGradientBrush>
+      </Border.Background>
+      <Panel>
+        <Border>
+          <Border.Background>
+            <RadialGradientBrush Center="12%,8%" GradientOrigin="12%,8%" RadiusX="55%" RadiusY="70%">
+              <GradientStop Color="#6635E0FF" Offset="0" />
+              <GradientStop Color="#0035E0FF" Offset="1" />
+            </RadialGradientBrush>
+          </Border.Background>
+        </Border>
+        <Border>
+          <Border.Background>
+            <RadialGradientBrush Center="90%,95%" GradientOrigin="90%,95%" RadiusX="55%" RadiusY="70%">
+              <GradientStop Color="#73C24BD6" Offset="0" />
+              <GradientStop Color="#00C24BD6" Offset="1" />
+            </RadialGradientBrush>
+          </Border.Background>
+        </Border>
+      <Border Background="#D91A1C2B" CornerRadius="16" Padding="48,40" Width="680" BorderThickness="1.5"
+              VerticalAlignment="Center" HorizontalAlignment="Center" BoxShadow="0 20 60 0 #99000000">
+        <Border.BorderBrush>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#8035E0FF" Offset="0" />
+            <GradientStop Color="#1AFFFFFF" Offset="0.5" />
+            <GradientStop Color="#809B5CFF" Offset="1" />
+          </LinearGradientBrush>
+        </Border.BorderBrush>
         <StackPanel Spacing="18">
           <Border Width="96" Height="96" CornerRadius="21" Background="#0E141C" HorizontalAlignment="Center">
             <Viewbox Width="72" Height="72">
@@ -375,7 +415,15 @@
                      TextWrapping="Wrap" TextAlignment="Center" />
           <TextBlock x:Name="UpdateVersions" FontSize="16" Foreground="#8B929A" HorizontalAlignment="Center" />
           <ProgressBar x:Name="UpdateBar" Height="14" MinHeight="14" CornerRadius="7" Maximum="100" Margin="0,10,0,0"
-                       Background="#111215" Foreground="#1A9FFF" />
+                       Background="#0D0F1A">
+            <ProgressBar.Foreground>
+              <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                <GradientStop Color="#35E0FF" Offset="0" />
+                <GradientStop Color="#9B5CFF" Offset="0.65" />
+                <GradientStop Color="#D45BE0" Offset="1" />
+              </LinearGradientBrush>
+            </ProgressBar.Foreground>
+          </ProgressBar>
           <TextBlock x:Name="UpdateStep" FontSize="17" Foreground="#C6D4DF" HorizontalAlignment="Center"
                      TextWrapping="Wrap" TextAlignment="Center" />
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12" Margin="0,12,0,0">
@@ -385,6 +433,7 @@
           </StackPanel>
         </StackPanel>
       </Border>
+      </Panel>
     </Border>
 
     <Border x:Name="Console" Background="#1B1D22" IsVisible="False" Padding="32">
