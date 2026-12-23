@@ -1,0 +1,114 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Reframed.MainWindow"
+        Title="Reframed" Icon="/Assets/icon.png"
+        Width="1280" Height="800" MinWidth="960" MinHeight="600"
+        Background="#0E141B">
+  <Panel>
+    <Grid x:Name="Page" RowDefinitions="Auto,*,Auto">
+
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="32,14">
+        <TextBlock Text="REFRAMED" FontSize="22" FontWeight="Bold" LetterSpacing="3" VerticalAlignment="Center" />
+        <TextBox x:Name="Search" Grid.Column="1" Width="420" PlaceholderText="Search mods" />
+        <Button x:Name="Refresh" Grid.Column="2" Content="Refresh" MinHeight="44" Margin="0,0,12,0" />
+        <Button x:Name="Quit" Grid.Column="3" Content="Exit" MinHeight="44" Margin="0,0,20,0" />
+        <TextBlock x:Name="Clock" Grid.Column="4" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+      </Grid>
+
+      <Panel Grid.Row="1">
+        <Grid x:Name="Library" RowDefinitions="Auto,*">
+          <StackPanel x:Name="Tabs" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6" />
+          <ScrollViewer x:Name="Scroller" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+            <WrapPanel x:Name="Tiles" Margin="30,12" />
+          </ScrollViewer>
+          <TextBlock x:Name="Empty" Grid.Row="1" Text="No mods to show" Opacity="0.5" FontSize="20"
+                     IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Grid>
+
+        <Grid x:Name="Details" RowDefinitions="260,Auto,*" IsVisible="False">
+          <Border x:Name="Hero" Padding="40,24">
+            <StackPanel VerticalAlignment="Bottom" Spacing="6">
+              <TextBlock x:Name="DetailName" FontSize="44" FontWeight="Bold" TextWrapping="Wrap" />
+              <TextBlock x:Name="DetailByline" FontSize="16" Opacity="0.85" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Row="1" Background="#1B2028" Padding="40,16">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Button x:Name="Install" Classes="green" MinWidth="220" FontSize="22" />
+              <Button x:Name="Uninstall" Content="Uninstall" />
+              <Button x:Name="Homepage" Content="GitHub Repo" />
+              <Button x:Name="Back" Content="Back" />
+            </StackPanel>
+          </Border>
+          <ScrollViewer x:Name="DetailScroll" Grid.Row="2">
+            <StackPanel Margin="40,24" MaxWidth="860" HorizontalAlignment="Left" Spacing="16">
+              <TextBlock FontSize="16" FontWeight="SemiBold" Foreground="#66C0F4" TextWrapping="Wrap"
+                         Text="After installing or uninstalling, restart your Steam Frame. Most mods need it to work." />
+              <TextBlock x:Name="DetailText"
+                         FontSize="18" LineHeight="28" TextWrapping="Wrap" Foreground="#C6D4DF" />
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </Panel>
+
+      <Border Grid.Row="2" Background="#171D25" Padding="24,10">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock x:Name="StatusLine" VerticalAlignment="Center" Foreground="#8B929A"
+                     TextTrimming="CharacterEllipsis" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal">
+            <Border Classes="hint"><TextBlock Text="LB / Q" /></Border>
+            <Border Classes="hint" Margin="0,0,8,0"><TextBlock Text="RB / E" /></Border>
+            <TextBlock Text="Tabs" VerticalAlignment="Center" />
+            <Border Classes="hint"><TextBlock Text="A / Enter" /></Border>
+            <TextBlock Text="Select" VerticalAlignment="Center" />
+            <Border Classes="hint"><TextBlock Text="B / Esc" /></Border>
+            <TextBlock Text="Back" VerticalAlignment="Center" />
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <Border x:Name="Confirm" Background="#D9000000" IsVisible="False">
+      <Border Background="#23262E" Padding="32" Width="820" MaxHeight="620"
+              VerticalAlignment="Center" HorizontalAlignment="Center">
+        <Grid RowDefinitions="Auto,Auto,*,Auto">
+          <TextBlock x:Name="ConfirmTitle" FontSize="28" FontWeight="Bold" />
+          <TextBlock Grid.Row="1" Margin="0,8,0,16" Foreground="#C6D4DF" TextWrapping="Wrap"
+                     Text="These commands will run on your headset. Only continue if you trust this mod." />
+          <Border Grid.Row="2" Background="#0E141B" Padding="14">
+            <ScrollViewer>
+              <TextBlock x:Name="ConfirmScript" FontFamily="Consolas, DejaVu Sans Mono, monospace"
+                         FontSize="14" TextWrapping="Wrap" />
+            </ScrollViewer>
+          </Border>
+          <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12" Margin="0,20,0,0">
+            <Button x:Name="Cancel" Content="Cancel" />
+            <Button x:Name="Run" Classes="green" Content="Run" MinWidth="160" />
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Border>
+
+    <Border x:Name="Console" Background="#0E141B" IsVisible="False" Padding="32">
+      <Grid RowDefinitions="Auto,*,Auto,Auto">
+        <TextBlock x:Name="ConsoleTitle" FontSize="28" FontWeight="Bold" Margin="0,0,0,16" />
+        <Border Grid.Row="1" Background="#05070A" Padding="14">
+          <ScrollViewer x:Name="LogScroll">
+            <SelectableTextBlock x:Name="LogText" FontFamily="Consolas, DejaVu Sans Mono, monospace"
+                                 FontSize="15" TextWrapping="Wrap" />
+          </ScrollViewer>
+        </Border>
+        <Grid x:Name="InputRow" Grid.Row="2" ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,12,0,0">
+          <TextBox x:Name="Input" PlaceholderText="Type an answer, then press Enter" />
+          <Button x:Name="Yes" Grid.Column="1" Content="Yes" Margin="12,0,0,0" />
+          <Button x:Name="No" Grid.Column="2" Content="No" Margin="12,0,0,0" />
+          <Button x:Name="Send" Grid.Column="3" Content="Send" Margin="12,0,0,0" />
+        </Grid>
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0" Spacing="12">
+          <Button x:Name="Stop" Content="Stop" />
+          <Button x:Name="Done" Classes="green" Content="Done" MinWidth="160" />
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Panel>
+</Window>

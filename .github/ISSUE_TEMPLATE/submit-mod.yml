@@ -1,0 +1,101 @@
+name: Submit a mod
+description: Add your Steam Frame mod to Reframed
+title: "[Mod] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fill this in and a maintainer will review your mod before it appears in the app.
+        Mods run commands with full access to the user's files, so every command is checked.
+  - type: input
+    id: name
+    attributes:
+      label: Mod name
+    validations:
+      required: true
+  - type: input
+    id: author
+    attributes:
+      label: Author
+      description: Leave empty to use your GitHub name.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Tracking
+        - Visuals
+        - Comfort
+        - Utilities
+        - Games
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: summary
+    attributes:
+      label: Summary
+      description: One line about what the mod does.
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+  - type: input
+    id: homepage
+    attributes:
+      label: GitHub repo
+      placeholder: https://github.com/you/your-mod
+    validations:
+      required: true
+  - type: textarea
+    id: install
+    attributes:
+      label: Install commands
+      description: Bash, one command per line. Link to a specific release version, not "latest".
+      render: bash
+    validations:
+      required: true
+  - type: textarea
+    id: uninstall
+    attributes:
+      label: Uninstall commands
+      render: bash
+  - type: input
+    id: check
+    attributes:
+      label: Installed check
+      description: A file or folder that exists when the mod is installed.
+      placeholder: ~/.local/share/my-mod
+  - type: textarea
+    id: cover
+    attributes:
+      label: Cover image
+      description: Drag an image here (600x800 works best) or paste an https link.
+  - type: input
+    id: gradient
+    attributes:
+      label: Gradient colors
+      description: Used when there is no cover image.
+      placeholder: "#0F9B8E, #0B1026"
+  - type: checkboxes
+    id: options
+    attributes:
+      label: Options
+      options:
+        - label: This updates a mod that is already listed
+  - type: checkboxes
+    id: agreement
+    attributes:
+      label: Agreement
+      options:
+        - label: I tested these commands on a Steam Frame and I am allowed to share this mod
+          required: true

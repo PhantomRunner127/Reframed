@@ -1,0 +1,21 @@
+name: Submit mod
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency: submit-mod-${{ github.event.issue.number }}
+
+jobs:
+  submit:
+    if: contains(github.event.issue.body, '### Install commands') && github.event.issue.state == 'open'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node .github/scripts/mods.js submit
+        env:
+          GH_TOKEN: ${{ github.token }}

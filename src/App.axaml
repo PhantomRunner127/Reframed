@@ -1,0 +1,95 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Reframed.App"
+             RequestedThemeVariant="Dark">
+  <Application.Styles>
+    <FluentTheme />
+
+    <Style Selector="Button">
+      <Setter Property="MinHeight" Value="52" />
+      <Setter Property="Padding" Value="28,10" />
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="Background" Value="#3D4450" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="FocusAdorner" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button:focus /template/ ContentPresenter, Button:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#FFFFFF" />
+      <Setter Property="Foreground" Value="#0E141B" />
+    </Style>
+
+    <Style Selector="Button.green">
+      <Setter Property="Background" Value="#4C9F2A" />
+    </Style>
+    <Style Selector="Button.green:focus /template/ ContentPresenter, Button.green:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#6CCB3F" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+      <Setter Property="BorderBrush" Value="#FFFFFF" />
+      <Setter Property="BorderThickness" Value="3" />
+    </Style>
+
+    <Style Selector="Button.tab">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="#8B929A" />
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="Padding" Value="20,6" />
+      <Setter Property="CornerRadius" Value="22" />
+    </Style>
+    <Style Selector="Button.tab.selected">
+      <Setter Property="Background" Value="#32394A" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+
+    <Style Selector="Button.tile">
+      <Setter Property="Width" Value="240" />
+      <Setter Property="Height" Value="320" />
+      <Setter Property="Margin" Value="10" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="BorderThickness" Value="3" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+      <Setter Property="RenderTransform" Value="scale(1)" />
+      <Setter Property="Transitions">
+        <Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" /></Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Button.tile:focus, Button.tile:pointerover">
+      <Setter Property="RenderTransform" Value="scale(1.06)" />
+    </Style>
+    <Style Selector="Button.tile /template/ ContentPresenter, Button.tile:focus /template/ ContentPresenter, Button.tile:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#23262E" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.tile:focus /template/ ContentPresenter, Button.tile:pointerover /template/ ContentPresenter">
+      <Setter Property="BorderBrush" Value="#FFFFFF" />
+    </Style>
+
+    <Style Selector="TextBox">
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="CornerRadius" Value="3" />
+    </Style>
+    <Style Selector="Border.hint">
+      <Setter Property="Background" Value="#FFFFFF" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="MinWidth" Value="24" />
+      <Setter Property="Height" Value="24" />
+      <Setter Property="Padding" Value="7,0" />
+      <Setter Property="Margin" Value="20,0,8,0" />
+    </Style>
+    <Style Selector="Border.hint > TextBlock">
+      <Setter Property="Foreground" Value="#0E141B" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </Application.Styles>
+</Application>

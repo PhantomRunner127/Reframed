@@ -1,0 +1,10 @@
+{
+  "source": "github",
+  "folder": "mods",
+  "github": {
+    "owner": "PhantomRunner127",
+    "repo": "Frame-Mod-Manager",
+    "branch": "main",
+    "path": "mods"
+  }
+}

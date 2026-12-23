@@ -1,0 +1,427 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Markup.Xaml;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+
+namespace Reframed;
+
+public partial class MainWindow : Window
+{
+    const string AllMods = "All Mods", InstalledMods = "Installed";
+
+    readonly ModRunner _runner = new();
+    readonly Dictionary<string, Bitmap> _art = [];
+    readonly TextBox _search, _input;
+    IModSource? _source;
+    List<Mod> _catalog = [];
+    List<string> _tabs = [AllMods, InstalledMods];
+    string _tab = AllMods;
+    Mod? _open;
+    Mod? _lastTile;
+    bool _uninstalling, _running, _loading;
+
+    public MainWindow() : this([]) { }
+
+    public MainWindow(string[] args)
+    {
+        AvaloniaXamlLoader.Load(this);
+        _search = Get<TextBox>("Search");
+        _input = Get<TextBox>("Input");
+
+        _search.TextChanged += (_, _) => ShowTiles();
+        OnClick("Refresh", async () => await ReloadAsync());
+        OnClick("Quit", Close);
+        OnClick("Back", ClosePage);
+        OnClick("Install", () => Ask(uninstall: false));
+        OnClick("Uninstall", () => Ask(uninstall: true));
+        OnClick("Homepage", async () =>
+        {
+            if (Uri.TryCreate(_open?.Homepage, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps)
+                await Launcher.LaunchUriAsync(uri);
+        });
+        OnClick("Cancel", CloseConfirm);
+        OnClick("Run", async () => await RunAsync());
+        OnClick("Yes", () => _runner.Send("y"));
+        OnClick("No", () => _runner.Send("n"));
+        OnClick("Send", SendInput);
+        OnClick("Stop", _runner.Cancel);
+        OnClick("Done", CloseConsole);
+        AddHandler(KeyDownEvent, HandleKey, RoutingStrategies.Tunnel);
+
+        Closing += (_, e) => e.Cancel = _running;
+
+        if (OperatingSystem.IsLinux()) WindowState = WindowState.FullScreen;
+
+        var clock = Get<TextBlock>("Clock");
+        clock.Text = DateTime.Now.ToString("HH:mm");
+        DispatcherTimer.Run(() => { clock.Text = DateTime.Now.ToString("HH:mm"); return true; },
+            TimeSpan.FromSeconds(5));
+
+        Opened += async (_, _) =>
+        {
+            await ReloadAsync();
+            await ScreenshotIfAskedAsync(args);
+        };
+    }
+
+    T Get<T>(string name) where T : Control => this.FindControl<T>(name)!;
+    void OnClick(string name, Action action) => Get<Button>(name).Click += (_, _) => action();
+    void SetStatus(string text) => Get<TextBlock>("StatusLine").Text = text;
+    IEnumerable<Button> TileButtons => Get<WrapPanel>("Tiles").Children.OfType<Button>();
+
+
+    async Task ReloadAsync()
+    {
+        if (_loading) return;
+        _loading = true;
+        SetStatus("Loading mod list...");
+        try
+        {
+            _source = IModSource.Create(Settings.Load());
+            var catalog = await _source.LoadAsync();
+
+            var duplicates = catalog.Mods.GroupBy(m => m.Id).Where(g => g.Count() > 1).Select(g => g.Key);
+            catalog.Errors.AddRange(duplicates.Select(id => $"Duplicate id \"{id}\", only the first is shown"));
+            _catalog = catalog.Mods.DistinctBy(m => m.Id).OrderBy(m => m.Name).ToList();
+
+            _art.Clear();
+            foreach (var mod in _catalog)
+            {
+                try
+                {
+                    if (await _source.ReadImageAsync(mod) is { } bytes)
+                        _art[mod.Id] = new Bitmap(new MemoryStream(bytes));
+                }
+                catch (Exception e) { catalog.Errors.Add($"{mod.Name} image: {e.Message}"); }
+            }
+
+            SetStatus(catalog.Errors.Count == 0
+                ? (ModRunner.Preview ? "Preview mode: scripts are not run  ·  " : "") + $"{_catalog.Count} mods"
+                : $"{catalog.Errors.Count} problem(s): {string.Join("; ", catalog.Errors)}");
+        }
+        catch (Exception e)
+        {
+            _catalog = [];
+            SetStatus($"Could not load the mod list: {e.Message}");
+        }
+        _loading = false;
+
+        _tabs = [AllMods, InstalledMods, .. _catalog.Select(m => m.Category).Distinct().Order()];
+        if (!_tabs.Contains(_tab)) _tab = AllMods;
+        ShowTabs();
+        ShowTiles();
+        FocusTile();
+    }
+
+    void ShowTabs()
+    {
+        var panel = Get<StackPanel>("Tabs");
+        panel.Children.Clear();
+        foreach (var name in _tabs)
+        {
+            var button = new Button { Content = name, Classes = { "tab" }, Focusable = false };
+            if (name == _tab) button.Classes.Add("selected");
+            button.Click += (_, _) => SelectTab(name);
+            panel.Children.Add(button);
+        }
+    }
+
+    void SelectTab(string name)
+    {
+        _tab = name;
+        _lastTile = null;
+        ShowTabs();
+        ShowTiles();
+        FocusTile();
+    }
+
+    void ShowTiles()
+    {
+        var panel = Get<WrapPanel>("Tiles");
+        var query = _search.Text?.Trim() ?? "";
+        panel.Children.Clear();
+
+        foreach (var mod in _catalog)
+        {
+            var installed = _runner.InstalledVersion(mod);
+            if (_tab == InstalledMods && installed is null) continue;
+            if (_tab != AllMods && _tab != InstalledMods && mod.Category != _tab) continue;
+            if (!$"{mod.Name}\n{mod.Author}\n{mod.Summary}".Contains(query, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var tile = new Button { Classes = { "tile" }, Content = TileContent(mod, installed), Tag = mod };
+            tile.Click += (_, _) => OpenPage(mod);
+            tile.GotFocus += (_, _) => _lastTile = mod;
+            panel.Children.Add(tile);
+        }
+        Get<TextBlock>("Empty").IsVisible = panel.Children.Count == 0;
+    }
+
+    static bool HasUpdate(Mod mod, string? installed) =>
+        !string.IsNullOrEmpty(installed) && installed != mod.Version;
+
+    static LinearGradientBrush GradientFor(Mod mod)
+    {
+        var hue = mod.Id.Aggregate(0, (h, c) => (h * 31 + c) % 360);
+        Color[] colors = mod.Gradient?.Select(Color.Parse).ToArray() ??
+        [
+            new HslColor(1, hue, 0.55, 0.38).ToRgb(),
+            new HslColor(1, (hue + 40) % 360, 0.60, 0.14).ToRgb(),
+        ];
+        var brush = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+        };
+        for (var i = 0; i < colors.Length; i++)
+            brush.GradientStops.Add(new GradientStop(colors[i], (double)i / (colors.Length - 1)));
+        return brush;
+    }
+
+    Panel TileContent(Mod mod, string? installed)
+    {
+        var panel = new Panel();
+        if (_art.TryGetValue(mod.Id, out var art))
+            panel.Children.Add(new Image { Source = art, Stretch = Stretch.UniformToFill });
+        else
+            panel.Children.Add(new Border
+            {
+                Background = GradientFor(mod),
+                Child = new TextBlock
+                {
+                    Text = mod.Name, FontSize = 28, FontWeight = FontWeight.Bold, Margin = new Thickness(18),
+                    TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center,
+                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                },
+            });
+
+        if (installed is not null)
+            panel.Children.Add(new Border
+            {
+                Background = Brush.Parse(HasUpdate(mod, installed) ? "#1A9FFF" : "#4C9F2A"),
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Bottom,
+                Padding = new Thickness(8, 6),
+                Child = new TextBlock
+                {
+                    Text = HasUpdate(mod, installed) ? "UPDATE AVAILABLE" : "INSTALLED",
+                    FontSize = 13, FontWeight = FontWeight.Bold, TextAlignment = TextAlignment.Center,
+                },
+            });
+        return panel;
+    }
+
+    void FocusTile()
+    {
+        if (_open is not null) return;
+        var tile = TileButtons.FirstOrDefault(t => ((Mod)t.Tag!).Id == _lastTile?.Id) ?? TileButtons.FirstOrDefault();
+        Dispatcher.UIThread.Post(() => tile?.Focus(NavigationMethod.Directional), DispatcherPriority.Background);
+    }
+
+
+    void OpenPage(Mod mod)
+    {
+        _open = mod;
+        var installed = _runner.InstalledVersion(mod);
+        Get<TextBlock>("DetailName").Text = mod.Name;
+        Get<TextBlock>("DetailByline").Text = $"{mod.Author}  ·  v{mod.Version}  ·  {mod.Category}"
+            + (HasUpdate(mod, installed) ? $"  ·  installed: v{installed}" : installed is not null ? "  ·  installed" : "");
+        Get<TextBlock>("DetailText").Text =
+            string.IsNullOrWhiteSpace(mod.Description) ? mod.Summary : mod.Description;
+        Get<Border>("Hero").Background = _art.TryGetValue(mod.Id, out var art)
+            ? new ImageBrush(art) { Stretch = Stretch.UniformToFill, Opacity = 0.6 }
+            : GradientFor(mod);
+
+        var install = Get<Button>("Install");
+        install.Content = HasUpdate(mod, installed) ? "Update" : installed is null ? "Install" : "Reinstall";
+        Get<Button>("Uninstall").IsVisible = installed is not null && mod.Uninstall.Length > 0;
+        Get<Button>("Homepage").IsVisible = !string.IsNullOrWhiteSpace(mod.Homepage);
+
+        Get<Grid>("Library").IsVisible = false;
+        Get<Grid>("Details").IsVisible = true;
+        Dispatcher.UIThread.Post(() => install.Focus(NavigationMethod.Directional), DispatcherPriority.Background);
+    }
+
+    void ClosePage()
+    {
+        _open = null;
+        Get<Grid>("Details").IsVisible = false;
+        Get<Grid>("Library").IsVisible = true;
+        ShowTiles();
+        FocusTile();
+    }
+
+
+    void Ask(bool uninstall)
+    {
+        if (_open is not { } mod) return;
+        _uninstalling = uninstall;
+        Get<TextBlock>("ConfirmTitle").Text = $"{(uninstall ? "Uninstall" : "Install")} {mod.Name}?";
+        Get<TextBlock>("ConfirmScript").Text = uninstall ? mod.Uninstall : mod.Install;
+        Get<Grid>("Page").IsEnabled = false;
+        Get<Border>("Confirm").IsVisible = true;
+        Dispatcher.UIThread.Post(() => Get<Button>("Cancel").Focus(NavigationMethod.Directional),
+            DispatcherPriority.Background);
+    }
+
+    void CloseConfirm()
+    {
+        Get<Border>("Confirm").IsVisible = false;
+        Get<Grid>("Page").IsEnabled = true;
+        Get<Button>("Install").Focus(NavigationMethod.Directional);
+    }
+
+    async Task RunAsync()
+    {
+        if (_running || _open is not { } mod) return;
+        _running = true;
+        var verb = _uninstalling ? "Uninstalling" : "Installing";
+        var log = new Log();
+        var title = Get<TextBlock>("ConsoleTitle");
+        var text = Get<SelectableTextBlock>("LogText");
+        var scroll = Get<ScrollViewer>("LogScroll");
+
+        title.Text = $"{verb} {mod.Name}...";
+        text.Text = "";
+        Get<Border>("Confirm").IsVisible = false;
+        Get<Border>("Console").IsVisible = true;
+        Get<Grid>("InputRow").IsVisible = !ModRunner.Preview;
+        Get<Button>("Stop").IsVisible = true;
+        Get<Button>("Done").IsVisible = false;
+
+        void Write(string chunk) => Dispatcher.UIThread.Post(() =>
+        {
+            log.Append(chunk);
+            var all = log.ToString();
+            text.Text = all;
+            scroll.ScrollToEnd();
+            var lastLine = all[(all.LastIndexOf('\n') + 1)..];
+            _input.PasswordChar = lastLine.Contains("password", StringComparison.OrdinalIgnoreCase) ? '•' : '\0';
+        });
+
+        bool ok;
+        try { ok = await _runner.RunAsync(mod, _uninstalling, Write); }
+        catch (Exception e) { ok = false; Write($"\n{e.Message}\n"); }
+
+        _running = false;
+        title.Text = ok
+            ? $"{(_uninstalling ? "Uninstalled" : "Installed")} {mod.Name}"
+              + (ModRunner.Preview ? " (preview)" : "")
+            : $"{verb} {mod.Name} failed";
+        if (ok && !string.IsNullOrWhiteSpace(mod.After)) Write($"\n{mod.After}\n");
+        if (ok) Write("\nRestart your Steam Frame if the change does not work yet. Most of the time it needs it.\n");
+        Get<Grid>("InputRow").IsVisible = false;
+        Get<Button>("Stop").IsVisible = false;
+        var done = Get<Button>("Done");
+        done.IsVisible = true;
+        Dispatcher.UIThread.Post(() => done.Focus(NavigationMethod.Directional), DispatcherPriority.Background);
+    }
+
+    void SendInput()
+    {
+        _runner.Send(_input.Text ?? "");
+        _input.Text = "";
+    }
+
+    void CloseConsole()
+    {
+        Get<Border>("Console").IsVisible = false;
+        Get<Grid>("Page").IsEnabled = true;
+        if (_open is { } mod) OpenPage(mod);
+    }
+
+
+    void HandleKey(object? sender, KeyEventArgs e)
+    {
+        var typing = FocusManager?.GetFocusedElement() is TextBox;
+
+        if (Get<Border>("Console").IsVisible)
+        {
+            if (e.Key == Key.Enter && _input.IsFocused) { SendInput(); e.Handled = true; }
+            else if (e.Key == Key.Escape && !_running) { CloseConsole(); e.Handled = true; }
+            return;
+        }
+        if (Get<Border>("Confirm").IsVisible)
+        {
+            if (e.Key == Key.Escape) CloseConfirm();
+            else if (e.Key is Key.Left or Key.Right)
+                Get<Button>(e.Key == Key.Left ? "Cancel" : "Run").Focus(NavigationMethod.Directional);
+            else return;
+            e.Handled = true;
+            return;
+        }
+        if (_open is not null)
+        {
+            if (e.Key == Key.Escape) ClosePage();
+            else if (e.Key is Key.Left or Key.Right) MoveFocus(
+                new[] { "Install", "Uninstall", "Homepage", "Back" }.Select(Get<Button>).Where(b => b.IsVisible),
+                e.Key == Key.Left ? -1 : 1);
+            else if (e.Key is Key.Up or Key.Down)
+            {
+                var scroll = Get<ScrollViewer>("DetailScroll");
+                if (e.Key == Key.Up) scroll.LineUp(); else scroll.LineDown();
+            }
+            else return;
+            e.Handled = true;
+            return;
+        }
+
+        if (typing)
+        {
+            if (e.Key == Key.Escape) _search.Text = "";
+            if (e.Key is Key.Escape or Key.Enter or Key.Down) { _lastTile = null; FocusTile(); e.Handled = true; }
+            return;
+        }
+
+        var tiles = TileButtons.ToList();
+        var perRow = Math.Max(1, tiles.Count(t => tiles.Count > 0 && t.Bounds.Y == tiles[0].Bounds.Y));
+        switch (e.Key)
+        {
+            case Key.Q or Key.PageUp: Cycle(-1); break;
+            case Key.E or Key.PageDown: Cycle(1); break;
+            case Key.Left: MoveFocus(tiles, -1); break;
+            case Key.Right: MoveFocus(tiles, 1); break;
+            case Key.Up when tiles.FindIndex(t => t.IsFocused) < perRow: _search.Focus(); break;
+            case Key.Up: MoveFocus(tiles, -perRow); break;
+            case Key.Down: MoveFocus(tiles, perRow); break;
+            default: return;
+        }
+        e.Handled = true;
+    }
+
+    void Cycle(int step) => SelectTab(_tabs[(_tabs.IndexOf(_tab) + step + _tabs.Count) % _tabs.Count]);
+
+    static void MoveFocus(IEnumerable<Button> buttons, int step)
+    {
+        var list = buttons.ToList();
+        if (list.Count == 0) return;
+        var i = list.FindIndex(b => b.IsFocused);
+        var target = list[i < 0 ? 0 : Math.Clamp(i + step, 0, list.Count - 1)];
+        target.Focus(NavigationMethod.Directional);
+        target.BringIntoView();
+    }
+
+
+    async Task ScreenshotIfAskedAsync(string[] args)
+    {
+        var i = Array.IndexOf(args, "--screenshot");
+        if (i < 0 || i + 1 >= args.Length) return;
+        var view = Array.IndexOf(args, "--view") is var v and >= 0 && v + 1 < args.Length ? args[v + 1] : "";
+
+        if (view != "" && ModRunner.Preview && _catalog.FirstOrDefault() is { } mod)
+        {
+            OpenPage(mod);
+            if (view is "confirm" or "console") Ask(uninstall: false);
+            if (view == "console") await RunAsync();
+        }
+        await Task.Delay(1000);
+
+        using var bitmap = new RenderTargetBitmap(new PixelSize((int)Bounds.Width, (int)Bounds.Height));
+        bitmap.Render(this);
+        bitmap.Save(args[i + 1], new PngBitmapEncoderOptions());
+        Close();
+    }
+}
