@@ -7,7 +7,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <InvariantGlobalization>true</InvariantGlobalization>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
-    <Version>0.0.6</Version>
+    <Version>0.0.8</Version>
     <Product>Reframed</Product>
     <AssemblyTitle>Reframed</AssemblyTitle>
     <Company>Reframed project</Company>

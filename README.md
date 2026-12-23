@@ -30,6 +30,8 @@ If you added Reframed to Steam, also remove that shortcut from your library.
 
 ## Using mods
 
+Each mod shows how many times it has been installed. When you install a mod for the first time, Reframed downloads a tiny file from this repo's `counts` release so GitHub can add one. Nothing about you is sent. Turn it off with **Settings > General > Count my installs**.
+
 Mods with GitHub releases are checked for new versions. When one is out, an **Updates** tab appears where you can update mods one at a time or all at once.
 
 Pick a mod and press **Install** or **Uninstall**. Reframed shows the commands before it runs them. Restart your Steam Frame afterwards, since most mods need it to work.

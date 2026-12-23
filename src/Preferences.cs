@@ -5,6 +5,7 @@ namespace Reframed;
 sealed class Preferences
 {
     public bool Sounds { get; set; } = true;
+    public bool CountInstalls { get; set; } = true;
     public bool CheckUpdatesAtStartup { get; set; } = true;
 
     static string Location => Path.Combine(

@@ -81,7 +81,7 @@ static class Visuals
         Child = Text(text, 13, FontWeight.Bold),
     };
 
-    public static Control Tile(Mod mod, string? installed, bool update, Bitmap? art)
+    public static Control Tile(Mod mod, string? installed, bool update, Bitmap? art, int downloads)
     {
         var panel = new Panel { ClipToBounds = true };
         if (art is not null)
@@ -101,13 +101,15 @@ static class Visuals
         var author = Text(mod.Author, 13, FontWeight.SemiBold, "#C6D4DF");
         author.TextWrapping = TextWrapping.NoWrap;
         author.TextTrimming = TextTrimming.CharacterEllipsis;
-        panel.Children.Add(new StackPanel
+        var details = new StackPanel
         {
             Margin = new Thickness(14, 0, 14, 14),
             Spacing = 2,
             VerticalAlignment = VerticalAlignment.Bottom,
             Children = { name, author },
-        });
+        };
+        if (downloads > 0) details.Children.Add(Text($"↓ {downloads:N0}", 12, FontWeight.SemiBold, "#8FA3B5"));
+        panel.Children.Add(details);
 
         if (installed is null) return panel;
 
@@ -127,15 +129,28 @@ static class Visuals
         return panel;
     }
 
-    public static Control Banner(Mod mod, string? installed, bool update, Bitmap? art)
+    public static Control Banner(Mod mod, string? installed, bool update, Bitmap? art, int downloads)
     {
         var panel = new Panel { ClipToBounds = true };
-        panel.Children.Add(new Border { Background = Gradient(mod) });
+        panel.Children.Add(new Border
+        {
+            Background = art is null ? Gradient(mod) : new SolidColorBrush(Palette(mod)[0]),
+        });
         if (art is not null)
             panel.Children.Add(new Image
             {
                 Source = art, Stretch = Stretch.Uniform,
                 HorizontalAlignment = HorizontalAlignment.Right,
+                OpacityMask = new LinearGradientBrush
+                {
+                    StartPoint = At(0, 0),
+                    EndPoint = At(1, 0),
+                    GradientStops =
+                    {
+                        new GradientStop(Colors.Transparent, 0),
+                        new GradientStop(Colors.Black, 0.35),
+                    },
+                },
             });
         else
         {
@@ -167,7 +182,7 @@ static class Visuals
             Spacing = 8,
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Bottom,
-            Children = { chips, name, summary, Text($"by {mod.Author}  ·  v{mod.Version}", 13, FontWeight.SemiBold, "#8FA3B5") },
+            Children = { chips, name, summary, Text($"by {mod.Author}  ·  v{mod.Version}" + (downloads > 0 ? $"  ·  {Downloads.Label(downloads)}" : ""), 13, FontWeight.SemiBold, "#8FA3B5") },
         });
         return panel;
     }

@@ -1,0 +1,38 @@
+name: Download counters
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mods/*.json'
+      - '.github/workflows/download-counters.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: download-counters
+
+jobs:
+  counters:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add a counter file for each new mod
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view counts >/dev/null 2>&1; then
+            gh release create counts --prerelease --latest=false --title "Download counters" \
+              --notes "Reframed uses the download numbers of these files to count mod installs. Do not delete or replace them."
+          fi
+          existing=$(gh release view counts --json assets --jq '.assets[].name')
+          mkdir -p "$RUNNER_TEMP/counts"
+          for file in mods/*.json; do
+            id=$(jq -r '.id' "$file")
+            if [[ ! $id =~ ^[a-z0-9][a-z0-9._-]{0,63}$ ]]; then continue; fi
+            if grep -qxF "$id.txt" <<<"$existing"; then continue; fi
+            echo "$id" > "$RUNNER_TEMP/counts/$id.txt"
+            gh release upload counts "$RUNNER_TEMP/counts/$id.txt"
+          done

@@ -125,6 +125,15 @@
                   <Border x:Name="SoundsToggleTrack" Grid.Column="1" Classes="track"><Border Classes="knob" /></Border>
                 </Grid>
               </Button>
+              <Button x:Name="CountToggle" Classes="row">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel VerticalAlignment="Center" Spacing="4">
+                    <TextBlock Classes="rowtitle" Text="Count my installs" />
+                    <TextBlock Classes="rowtext" Text="Adds one to a mod's download number when you install it. Nothing about you is sent" />
+                  </StackPanel>
+                  <Border x:Name="CountToggleTrack" Grid.Column="1" Classes="track"><Border Classes="knob" /></Border>
+                </Grid>
+              </Button>
               <TextBlock Classes="heading" Text="Reframed" />
               <Border Classes="row">
                 <Grid ColumnDefinitions="*,Auto">

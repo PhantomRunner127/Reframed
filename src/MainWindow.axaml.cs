@@ -30,6 +30,7 @@ public partial class MainWindow : Window
     Version? _update;
     readonly Dictionary<string, string> _latest = [];
     bool _checkingMods;
+    Dictionary<string, int> _downloads = [];
     string _section = "General";
     string _updateMessage = "";
     readonly Preferences _preferences = Preferences.Load();
@@ -47,12 +48,13 @@ public partial class MainWindow : Window
         _search.TextChanged += (_, _) => ShowTiles();
         Get<ScrollViewer>("Scroller").SizeChanged += (_, _) => SizeTiles();
         SizeChanged += (_, e) => Get<Border>("FeaturedFrame").Height = Math.Clamp(e.NewSize.Height * 0.31, 250, 380);
-        OnClick("Refresh", async () => { await ReloadAsync(); await CheckModsAsync(); await CheckForUpdateAsync(); });
+        OnClick("Refresh", async () => { await ReloadAsync(); await LoadDownloadsAsync(); await CheckModsAsync(); await CheckForUpdateAsync(); });
         OnClick("UpdateMods", AskUpdateMods);
         OnClick("UpdateAllMods", AskUpdateMods);
         OnClick("SettingsButton", OpenSettings);
         OnClick("SettingsDone", CloseSettings);
         OnClick("SoundsToggle", () => Toggle(() => _preferences.Sounds = !_preferences.Sounds));
+        OnClick("CountToggle", () => Toggle(() => _preferences.CountInstalls = !_preferences.CountInstalls));
         OnClick("UpdatesToggle", () => Toggle(() => _preferences.CheckUpdatesAtStartup = !_preferences.CheckUpdatesAtStartup));
         OnClick("CheckUpdates", async () => await CheckFromSettingsAsync());
         foreach (var name in Sections)
@@ -98,6 +100,7 @@ public partial class MainWindow : Window
         Opened += async (_, _) =>
         {
             await ReloadAsync();
+            await LoadDownloadsAsync();
             if (_preferences.CheckUpdatesAtStartup)
             {
                 await CheckModsAsync();
@@ -187,6 +190,16 @@ public partial class MainWindow : Window
         ShowTiles();
     }
 
+    async Task LoadDownloadsAsync()
+    {
+        var counts = await Downloads.LoadAsync();
+        if (counts.Count == 0) return;
+        _downloads = counts;
+        if (_open is null && !Get<Border>("Console").IsVisible && !Get<Border>("Confirm").IsVisible
+            && !Get<Grid>("SettingsScreen").IsVisible)
+            RefreshLibrary();
+    }
+
     async Task CheckModsAsync()
     {
         if (_checkingMods) return;
@@ -271,7 +284,8 @@ public partial class MainWindow : Window
             var tile = new Button
             {
                 Classes = { "tile" }, Tag = mod,
-                Content = Visuals.Tile(mod, installed, HasUpdate(mod, installed), _art.GetValueOrDefault(mod.Id)),
+                Content = Visuals.Tile(mod, installed, HasUpdate(mod, installed), _art.GetValueOrDefault(mod.Id),
+                    _downloads.GetValueOrDefault(mod.Id)),
             };
             tile.Click += (_, _) => { Sounds.Play(Sounds.Open); OpenPage(mod); };
             tile.PointerEntered += (_, _) =>
@@ -317,7 +331,8 @@ public partial class MainWindow : Window
         _featured = mod;
         var installed = _runner.InstalledVersion(mod);
         Get<TransitioningContentControl>("Featured").Content =
-            Visuals.Banner(mod with { Version = Target(mod) }, installed, HasUpdate(mod, installed), _art.GetValueOrDefault(mod.Id));
+            Visuals.Banner(mod with { Version = Target(mod) }, installed, HasUpdate(mod, installed), _art.GetValueOrDefault(mod.Id),
+                _downloads.GetValueOrDefault(mod.Id));
         Get<TransitioningContentControl>("Ambient").Content = Visuals.Ambient(mod);
     }
 
@@ -335,6 +350,7 @@ public partial class MainWindow : Window
         var installed = _runner.InstalledVersion(mod);
         Get<TextBlock>("DetailName").Text = mod.Name;
         Get<TextBlock>("DetailByline").Text = $"{mod.Author}  ·  v{Target(mod)}  ·  {mod.Category}"
+            + (_downloads.GetValueOrDefault(mod.Id) is > 0 and var count ? $"  ·  {Downloads.Label(count)}" : "")
             + (HasUpdate(mod, installed) ? $"  ·  installed: v{installed}" : installed is not null ? "  ·  installed" : "");
         Get<TextBlock>("DetailText").Text =
             string.IsNullOrWhiteSpace(mod.Description) ? mod.Summary : mod.Description;
@@ -469,7 +485,7 @@ public partial class MainWindow : Window
 
     string[] SectionControls => _section switch
     {
-        "General" => ["SoundsToggle", "RemoveApp"],
+        "General" => ["SoundsToggle", "CountToggle", "RemoveApp"],
         _ => ["CheckUpdates", "UpdateAllMods", "UpdatesToggle"],
     };
 
@@ -494,6 +510,7 @@ public partial class MainWindow : Window
     void ShowSettings()
     {
         Get<Border>("SoundsToggleTrack").Classes.Set("on", _preferences.Sounds);
+        Get<Border>("CountToggleTrack").Classes.Set("on", _preferences.CountInstalls);
         Get<Border>("UpdatesToggleTrack").Classes.Set("on", _preferences.CheckUpdatesAtStartup);
         Get<Button>("CheckUpdates").Content = _update is null ? "Check for updates" : $"Update to v{_update}";
         Get<TextBlock>("UpdateStatus").Text = _updateMessage;
@@ -586,7 +603,13 @@ public partial class MainWindow : Window
         var verb = uninstall ? "Uninstalling" : "Installing";
         await RunInConsoleAsync($"{verb} {mod.Name}...", async write =>
         {
+            var firstInstall = !uninstall && _runner.InstalledVersion(mod) is null;
             var ok = await _runner.RunAsync(mod with { Version = Target(mod) }, uninstall, write);
+            if (ok && firstInstall && _preferences.CountInstalls && !ModRunner.Preview)
+            {
+                _downloads[mod.Id] = _downloads.GetValueOrDefault(mod.Id) + 1;
+                _ = Downloads.AddAsync(mod.Id);
+            }
             if (ok && !string.IsNullOrWhiteSpace(mod.After)) write($"\n{mod.After}\n");
             if (ok) write("\nRestart your Steam Frame if the change does not work yet. Most of the time it needs it.\n");
             return ok;
