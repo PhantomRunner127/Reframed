@@ -87,6 +87,11 @@ sealed partial class Gamepad
     [LibraryImport("xinput1_4.dll")]
     private static partial uint XInputGetState(uint user, out XInputState state);
 
+    public int DeviceCount
+    {
+        get { lock (_devices) return _devices.Count; }
+    }
+
     public IEnumerable<Pad> Poll()
     {
         var now = Environment.TickCount64;

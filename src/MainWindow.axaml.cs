@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Avalonia;
+using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -23,9 +24,13 @@ public partial class MainWindow : Window
     string _tab = AllMods;
     Mod? _open;
     Mod? _lastTile;
+    Mod? _featured;
     bool _uninstalling, _running, _loading, _closeWhenDone;
     Action _confirmed = () => { };
     Version? _update;
+    string _section = "General";
+    bool _spaceHeld, _background;
+    long _lastWheel;
     string _updateMessage = "";
     readonly Preferences _preferences = Preferences.Load();
     readonly Gamepad _gamepad = new();
@@ -37,6 +42,8 @@ public partial class MainWindow : Window
         AvaloniaXamlLoader.Load(this);
         _search = Get<TextBox>("Search");
         _input = Get<TextBox>("Input");
+        foreach (var name in new[] { "Ambient", "Featured" })
+            Get<TransitioningContentControl>(name).PageTransition = new CrossFade(TimeSpan.FromMilliseconds(220));
 
         _search.TextChanged += (_, _) => ShowTiles();
         Get<ScrollViewer>("Scroller").SizeChanged += (_, _) => SizeTiles();
@@ -47,6 +54,12 @@ public partial class MainWindow : Window
         OnClick("ControllerToggle", () => Toggle(() => _preferences.Controller = !_preferences.Controller));
         OnClick("UpdatesToggle", () => Toggle(() => _preferences.CheckUpdatesAtStartup = !_preferences.CheckUpdatesAtStartup));
         OnClick("CheckUpdates", async () => await CheckFromSettingsAsync());
+        foreach (var name in Sections)
+        {
+            var nav = Get<Button>("Nav" + name);
+            nav.Click += (_, _) => { Sounds.Play(Sounds.Tab); ShowSection(name); };
+            nav.GotFocus += (_, _) => ShowSection(name);
+        }
         OnClick("Quit", Close);
         OnClick("Back", ClosePage);
         foreach (var name in new[] { "Refresh", "Homepage", "Yes", "No", "Send", "Stop", "Done" })
@@ -68,6 +81,10 @@ public partial class MainWindow : Window
         OnClick("Stop", _runner.Cancel);
         OnClick("Done", CloseConsole);
         AddHandler(KeyDownEvent, HandleKey, RoutingStrategies.Tunnel);
+        AddHandler(KeyUpEvent, HandleKeyUp, RoutingStrategies.Tunnel);
+        AddHandler(PointerWheelChangedEvent, HandleWheel, RoutingStrategies.Tunnel);
+        Activated += (_, _) => _background = false;
+        Deactivated += (_, _) => { _background = true; _spaceHeld = false; };
 
         Closing += (_, e) => e.Cancel = _running;
 
@@ -88,6 +105,8 @@ public partial class MainWindow : Window
             await ScreenshotIfAskedAsync(args);
         };
     }
+
+    static readonly string[] Sections = ["General", "Controller", "Updates"];
 
     T Get<T>(string name) where T : Control => this.FindControl<T>(name)!;
     void OnClick(string name, Action action) => Get<Button>(name).Click += (_, _) => action();
@@ -144,11 +163,34 @@ public partial class MainWindow : Window
         panel.Children.Clear();
         foreach (var name in _tabs)
         {
-            var button = new Button { Content = name, Classes = { "tab" }, Focusable = false };
+            var button = new Button { Content = TabContent(name), Classes = { "tab" }, Focusable = false };
             if (name == _tab) button.Classes.Add("selected");
             button.Click += (_, _) => SelectTab(name);
             panel.Children.Add(button);
         }
+    }
+
+    object TabContent(string name)
+    {
+        var label = name.ToUpperInvariant();
+        var count = name == InstalledMods ? _catalog.Count(m => _runner.InstalledVersion(m) is not null) : 0;
+        if (count == 0) return label;
+        return new StackPanel
+        {
+            Orientation = Avalonia.Layout.Orientation.Horizontal,
+            Spacing = 10,
+            Children =
+            {
+                new TextBlock { Text = label, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center },
+                new Border
+                {
+                    Background = Brush.Parse("#2E6B30"),
+                    CornerRadius = new CornerRadius(11),
+                    Padding = new Thickness(9, 2),
+                    Child = new TextBlock { Text = count.ToString(), Foreground = Brushes.White, FontSize = 13 },
+                },
+            },
+        };
     }
 
     void SelectTab(string name)
@@ -175,18 +217,27 @@ public partial class MainWindow : Window
             if (!$"{mod.Name}\n{mod.Author}\n{mod.Summary}".Contains(query, StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            var tile = new Button { Classes = { "tile" }, Content = TileContent(mod, installed), Tag = mod };
+            var tile = new Button
+            {
+                Classes = { "tile" }, Tag = mod,
+                Content = Visuals.Tile(mod, installed, HasUpdate(mod, installed), _art.GetValueOrDefault(mod.Id)),
+            };
             tile.Click += (_, _) => { Sounds.Play(Sounds.Open); OpenPage(mod); };
             tile.PointerEntered += (_, _) =>
             {
                 if (!tile.IsFocused) Sounds.Play(Sounds.Move);
                 tile.Focus(NavigationMethod.Pointer);
             };
-            tile.GotFocus += (_, _) => _lastTile = mod;
+            tile.GotFocus += (_, _) => { _lastTile = mod; Feature(mod); };
             panel.Children.Add(tile);
         }
         Get<TextBlock>("Empty").IsVisible = panel.Children.Count == 0;
         SizeTiles();
+
+        var shown = panel.Children.Select(c => (Mod)c.Tag!).ToList();
+        Get<Border>("FeaturedFrame").IsVisible = shown.Count > 0;
+        _featured = null;
+        if (shown.Count > 0) Feature(shown.FirstOrDefault(m => m.Id == _lastTile?.Id) ?? shown[0]);
     }
 
     void SizeTiles()
@@ -195,7 +246,7 @@ public partial class MainWindow : Window
         var available = Get<ScrollViewer>("Scroller").Bounds.Width - panel.Margin.Left - panel.Margin.Right;
         if (available <= 0) return;
 
-        const double gap = 20, target = 200;
+        const double gap = 20, target = 176;
         var columns = Math.Max(1, (int)(available / target));
         var width = Math.Floor(available / columns) - gap;
         foreach (var tile in TileButtons)
@@ -208,54 +259,14 @@ public partial class MainWindow : Window
     static bool HasUpdate(Mod mod, string? installed) =>
         !string.IsNullOrEmpty(installed) && installed != mod.Version;
 
-    static LinearGradientBrush GradientFor(Mod mod)
+    void Feature(Mod mod)
     {
-        var hue = mod.Id.Aggregate(0, (h, c) => (h * 31 + c) % 360);
-        Color[] colors = mod.Gradient?.Select(Color.Parse).ToArray() ??
-        [
-            new HslColor(1, hue, 0.55, 0.38).ToRgb(),
-            new HslColor(1, (hue + 40) % 360, 0.60, 0.14).ToRgb(),
-        ];
-        var brush = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-        };
-        for (var i = 0; i < colors.Length; i++)
-            brush.GradientStops.Add(new GradientStop(colors[i], (double)i / (colors.Length - 1)));
-        return brush;
-    }
-
-    Panel TileContent(Mod mod, string? installed)
-    {
-        var panel = new Panel();
-        if (_art.TryGetValue(mod.Id, out var art))
-            panel.Children.Add(new Image { Source = art, Stretch = Stretch.UniformToFill });
-        else
-            panel.Children.Add(new Border
-            {
-                Background = GradientFor(mod),
-                Child = new TextBlock
-                {
-                    Text = mod.Name, FontSize = 24, FontWeight = FontWeight.Bold, Margin = new Thickness(18),
-                    TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center,
-                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                },
-            });
-
-        if (installed is not null)
-            panel.Children.Add(new Border
-            {
-                Background = Brush.Parse(HasUpdate(mod, installed) ? "#1A9FFF" : "#4C9F2A"),
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Bottom,
-                Padding = new Thickness(8, 6),
-                Child = new TextBlock
-                {
-                    Text = HasUpdate(mod, installed) ? "UPDATE AVAILABLE" : "INSTALLED",
-                    FontSize = 13, FontWeight = FontWeight.Bold, TextAlignment = TextAlignment.Center,
-                },
-            });
-        return panel;
+        if (_featured == mod) return;
+        _featured = mod;
+        var installed = _runner.InstalledVersion(mod);
+        Get<TransitioningContentControl>("Featured").Content =
+            Visuals.Banner(mod, installed, HasUpdate(mod, installed), _art.GetValueOrDefault(mod.Id));
+        Get<TransitioningContentControl>("Ambient").Content = Visuals.Ambient(mod);
     }
 
     void FocusTile()
@@ -277,7 +288,7 @@ public partial class MainWindow : Window
             string.IsNullOrWhiteSpace(mod.Description) ? mod.Summary : mod.Description;
         Get<Border>("Hero").Background = _art.TryGetValue(mod.Id, out var art)
             ? new ImageBrush(art) { Stretch = Stretch.UniformToFill, Opacity = 0.6 }
-            : GradientFor(mod);
+            : Visuals.Gradient(mod);
 
         var install = Get<Button>("Install");
         install.Content = HasUpdate(mod, installed) ? "Update" : installed is null ? "Install" : "Reinstall";
@@ -327,7 +338,7 @@ public partial class MainWindow : Window
     {
         Sounds.Play(Sounds.HideModal);
         Get<Border>("Confirm").IsVisible = false;
-        if (Get<Border>("SettingsScreen").IsVisible)
+        if (Get<Grid>("SettingsScreen").IsVisible)
         {
             FocusButton("RemoveApp");
             return;
@@ -386,16 +397,49 @@ public partial class MainWindow : Window
     {
         Sounds.Play(Sounds.ShowModal);
         Get<Grid>("Page").IsEnabled = false;
-        Get<Border>("SettingsScreen").IsVisible = true;
+        Get<Grid>("SettingsScreen").IsVisible = true;
         _updateMessage = _update is null ? $"You have version {Updater.CurrentText}." : _updateMessage;
+        ShowSection("General");
         ShowSettings();
-        FocusButton("SoundsToggle");
+        FocusButton("NavGeneral");
     }
+
+    void ShowSection(string section)
+    {
+        _section = section;
+        Get<TextBlock>("SectionTitle").Text = section;
+        foreach (var name in Sections)
+        {
+            Get<StackPanel>("Section" + name).IsVisible = name == section;
+            Get<Button>("Nav" + name).Classes.Set("selected", name == section);
+        }
+        if (section == "Controller") ShowDevices();
+    }
+
+    void ShowDevices()
+    {
+        Get<TextBlock>("DeviceText").Text = OperatingSystem.IsLinux()
+            ? $"Gamepad devices found: {_gamepad.DeviceCount}. Press any button to test it."
+            : "Press any button or key to test it.";
+    }
+
+    void Report(string input)
+    {
+        Get<TextBlock>("LastInput").Text = $"Last input: {input}";
+        ShowDevices();
+    }
+
+    string[] SectionControls => _section switch
+    {
+        "General" => ["SoundsToggle", "RemoveApp"],
+        "Controller" => ["ControllerToggle"],
+        _ => ["CheckUpdates", "UpdatesToggle"],
+    };
 
     void CloseSettings()
     {
         Sounds.Play(Sounds.HideModal);
-        Get<Border>("SettingsScreen").IsVisible = false;
+        Get<Grid>("SettingsScreen").IsVisible = false;
         Get<Grid>("Page").IsEnabled = true;
         if (_open is null) FocusTile();
         else FocusButton("Install");
@@ -412,10 +456,9 @@ public partial class MainWindow : Window
 
     void ShowSettings()
     {
-        static string State(bool on) => on ? "On" : "Off";
-        Get<Button>("SoundsToggle").Content = $"Sounds: {State(_preferences.Sounds)}";
-        Get<Button>("ControllerToggle").Content = $"Controller: {State(_preferences.Controller)}";
-        Get<Button>("UpdatesToggle").Content = $"Check for updates at startup: {State(_preferences.CheckUpdatesAtStartup)}";
+        Get<Border>("SoundsToggleTrack").Classes.Set("on", _preferences.Sounds);
+        Get<Border>("ControllerToggleTrack").Classes.Set("on", _preferences.Controller);
+        Get<Border>("UpdatesToggleTrack").Classes.Set("on", _preferences.CheckUpdatesAtStartup);
         Get<Button>("CheckUpdates").Content = _update is null ? "Check for updates" : $"Update to v{_update}";
         Get<TextBlock>("UpdateStatus").Text = _updateMessage;
     }
@@ -486,7 +529,7 @@ public partial class MainWindow : Window
         text.Text = "";
         Get<Grid>("Page").IsEnabled = false;
         Get<Border>("Confirm").IsVisible = false;
-        Get<Border>("SettingsScreen").IsVisible = false;
+        Get<Grid>("SettingsScreen").IsVisible = false;
         Get<Border>("Console").IsVisible = true;
         Get<Grid>("InputRow").IsVisible = !ModRunner.Preview;
         Get<Button>("Stop").IsVisible = true;
@@ -537,17 +580,59 @@ public partial class MainWindow : Window
     }
 
 
+    static Key FromFrame(KeyEventArgs e) => e.PhysicalKey switch
+    {
+        PhysicalKey.W or PhysicalKey.Digit1 => Key.Up,
+        PhysicalKey.D or PhysicalKey.Digit2 => Key.Right,
+        PhysicalKey.S or PhysicalKey.Digit3 => Key.Down,
+        PhysicalKey.A or PhysicalKey.Digit4 => Key.Left,
+        PhysicalKey.E => Key.Escape,
+        PhysicalKey.F => Key.PageDown,
+        PhysicalKey.Tab => Key.F1,
+        _ => e.Key,
+    };
+
     void HandleKey(object? sender, KeyEventArgs e)
     {
-        if (Navigate(e.Key)) e.Handled = true;
+        Report($"key {e.Key}");
+        var typing = FocusManager?.GetFocusedElement() is TextBox;
+        if (!typing && e.Key == Key.Space)
+        {
+            e.Handled = true;
+            if (!_spaceHeld) PressFocused();
+            _spaceHeld = true;
+            return;
+        }
+        if (Navigate(typing ? e.Key : FromFrame(e))) e.Handled = true;
+    }
+
+    void HandleKeyUp(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Space || !_spaceHeld) return;
+        _spaceHeld = false;
+        e.Handled = true;
+    }
+
+    void HandleWheel(object? sender, PointerWheelEventArgs e)
+    {
+        if (!OperatingSystem.IsLinux() || e.Delta.Y == 0) return;
+        Report(e.Delta.Y > 0 ? "right bumper (wheel up)" : "left bumper (wheel down)");
+        if (_open is not null || !Get<Grid>("Page").IsEnabled) return;
+        e.Handled = true;
+        if (Environment.TickCount64 - _lastWheel < 180) return;
+        _lastWheel = Environment.TickCount64;
+        Cycle(e.Delta.Y > 0 ? 1 : -1);
     }
 
     void PollGamepad()
     {
         var pressed = _gamepad.Poll();
-        if (!_preferences.Controller || !IsActive) return;
+        if (!_preferences.Controller || _background) return;
         foreach (var button in pressed)
+        {
+            Report($"gamepad {button}");
             Press(button);
+        }
     }
 
     void Press(Pad button)
@@ -555,9 +640,15 @@ public partial class MainWindow : Window
         var key = button switch
         {
             Pad.Up => Key.Up, Pad.Down => Key.Down, Pad.Left => Key.Left, Pad.Right => Key.Right,
-            Pad.A => Key.Enter, Pad.B => Key.Escape, Pad.LB => Key.Q, Pad.RB => Key.E, _ => Key.F1,
+            Pad.A => Key.Enter, Pad.B => Key.Escape, Pad.LB => Key.PageUp, Pad.RB => Key.PageDown, _ => Key.F1,
         };
-        if (Navigate(key) || key != Key.Enter) return;
+        if (key == Key.Enter) PressFocused();
+        else Navigate(key);
+    }
+
+    void PressFocused()
+    {
+        if (Navigate(Key.Enter)) return;
         if (FocusManager?.GetFocusedElement() is Button { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } focused)
             focused.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         else if (!Get<Border>("Console").IsVisible && _open is null)
@@ -585,12 +676,15 @@ public partial class MainWindow : Window
             else return false;
             return true;
         }
-        if (Get<Border>("SettingsScreen").IsVisible)
+        if (Get<Grid>("SettingsScreen").IsVisible)
         {
-            if (key is Key.Escape or Key.F1) CloseSettings();
-            else if (key is Key.Up or Key.Down)
-                MoveFocus(Visible("SoundsToggle", "ControllerToggle", "UpdatesToggle", "CheckUpdates", "RemoveApp",
-                    "SettingsDone"), step);
+            var nav = Visible("NavGeneral", "NavController", "NavUpdates", "SettingsDone").ToList();
+            var inNav = nav.Any(b => b.IsFocused);
+            if (key == Key.F1 || (key == Key.Escape && inNav)) CloseSettings();
+            else if (key == Key.Escape || (key == Key.Left && !inNav)) FocusButton("Nav" + _section);
+            else if (inNav && (key == Key.Right || (key == Key.Enter && !Get<Button>("SettingsDone").IsFocused)))
+                MoveFocus(Visible(SectionControls), 0);
+            else if (key is Key.Up or Key.Down) MoveFocus(inNav ? nav : Visible(SectionControls), step);
             else return false;
             return true;
         }
@@ -635,7 +729,7 @@ public partial class MainWindow : Window
         switch (key)
         {
             case Key.Q or Key.PageUp: Cycle(-1); break;
-            case Key.E or Key.PageDown: Cycle(1); break;
+            case Key.PageDown: Cycle(1); break;
             case Key.Left: MoveFocus(tiles, -1); break;
             case Key.Right: MoveFocus(tiles, 1); break;
             case Key.Up when tiles.FindIndex(t => t.IsFocused) < perRow:

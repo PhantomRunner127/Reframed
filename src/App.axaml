@@ -11,7 +11,7 @@
       <Setter Property="FontSize" Value="18" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="CornerRadius" Value="3" />
-      <Setter Property="Background" Value="#3D4450" />
+      <Setter Property="Background" Value="#464A53" />
       <Setter Property="Foreground" Value="#FFFFFF" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -20,6 +20,15 @@
     <Style Selector="Button:focus /template/ ContentPresenter, Button:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="#FFFFFF" />
       <Setter Property="Foreground" Value="#0E141B" />
+    </Style>
+
+    <Style Selector="Button.icon">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="22" />
+      <Setter Property="Background" Value="Transparent" />
     </Style>
 
     <Style Selector="Button.green">
@@ -38,9 +47,11 @@
       <Setter Property="MinHeight" Value="44" />
       <Setter Property="Padding" Value="20,6" />
       <Setter Property="CornerRadius" Value="22" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="Bold" />
     </Style>
     <Style Selector="Button.tab.selected">
-      <Setter Property="Background" Value="#32394A" />
+      <Setter Property="Background" Value="#3D414A" />
       <Setter Property="Foreground" Value="#FFFFFF" />
     </Style>
 
@@ -57,7 +68,8 @@
       </Setter>
     </Style>
     <Style Selector="Button.tile:focus">
-      <Setter Property="RenderTransform" Value="scale(1.06)" />
+      <Setter Property="RenderTransform" Value="scale(1.07)" />
+      <Setter Property="ZIndex" Value="1" />
     </Style>
     <Style Selector="Button.tile /template/ ContentPresenter, Button.tile:focus /template/ ContentPresenter, Button.tile:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="#23262E" />
@@ -66,6 +78,7 @@
     </Style>
     <Style Selector="Button.tile:focus /template/ ContentPresenter">
       <Setter Property="BorderBrush" Value="#FFFFFF" />
+      <Setter Property="BoxShadow" Value="0 8 26 2 #88FFFFFF" />
     </Style>
 
     <Style Selector="TextBox">
@@ -76,18 +89,105 @@
     </Style>
     <Style Selector="Border.hint">
       <Setter Property="Background" Value="#FFFFFF" />
-      <Setter Property="CornerRadius" Value="12" />
-      <Setter Property="MinWidth" Value="24" />
-      <Setter Property="Height" Value="24" />
-      <Setter Property="Padding" Value="7,0" />
-      <Setter Property="Margin" Value="20,0,8,0" />
+      <Setter Property="CornerRadius" Value="13" />
+      <Setter Property="Width" Value="26" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Margin" Value="0,0,8,0" />
+    </Style>
+    <Style Selector="Border.hint.pill">
+      <Setter Property="Width" Value="NaN" />
+      <Setter Property="MinWidth" Value="34" />
+      <Setter Property="Padding" Value="10,0" />
     </Style>
     <Style Selector="Border.hint > TextBlock">
       <Setter Property="Foreground" Value="#0E141B" />
-      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontWeight" Value="Black" />
       <Setter Property="FontSize" Value="13" />
       <Setter Property="HorizontalAlignment" Value="Center" />
       <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.hintlabel">
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,22,0" />
+    </Style>
+
+    <Style Selector="Button.nav">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Padding" Value="32,10" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="BorderThickness" Value="4,0,0,0" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="#B8BCC4" />
+    </Style>
+    <Style Selector="Button.nav.selected /template/ ContentPresenter, Button.nav:focus /template/ ContentPresenter, Button.nav:pointerover /template/ ContentPresenter">
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+          <GradientStop Color="#2B5B80" Offset="0" />
+          <GradientStop Color="#2A2D33" Offset="1" />
+        </LinearGradientBrush>
+      </Setter>
+      <Setter Property="Foreground" Value="#FFFFFF" />
+      <Setter Property="BorderBrush" Value="#1A9FFF" />
+    </Style>
+
+    <Style Selector="Button.row">
+      <Setter Property="Background" Value="#23262E" />
+      <Setter Property="Padding" Value="18,16" />
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="MinHeight" Value="84" />
+    </Style>
+    <Style Selector="Border.row">
+      <Setter Property="Background" Value="#23262E" />
+      <Setter Property="Padding" Value="18,16" />
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="MinHeight" Value="84" />
+    </Style>
+    <Style Selector="Button.row">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.row:focus /template/ ContentPresenter, Button.row:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#3D414A" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+    <Style Selector="TextBlock.rowtitle">
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="TextBlock.rowtext">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="Foreground" Value="#A0A5AE" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Margin" Value="0,24,0,8" />
+    </Style>
+    <Style Selector="Border.track">
+      <Setter Property="Width" Value="52" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Background" Value="#4A4F58" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.track.on">
+      <Setter Property="Background" Value="#1A9FFF" />
+    </Style>
+    <Style Selector="Border.knob">
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Background" Value="#FFFFFF" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Border.track.on > Border.knob">
+      <Setter Property="HorizontalAlignment" Value="Right" />
     </Style>
   </Application.Styles>
 </Application>
