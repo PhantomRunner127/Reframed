@@ -81,6 +81,8 @@
             <StackPanel Orientation="Horizontal" Spacing="12">
               <Button x:Name="Install" Classes="green" MinWidth="220" FontSize="22" />
               <Button x:Name="Uninstall" Content="Uninstall" />
+              <Button x:Name="OpenReadme" Content="Open Read Me" />
+              <Button x:Name="Screenshots" Content="Screenshots" />
               <Button x:Name="Homepage" Content="GitHub Repo" />
               <Button x:Name="Back" Content="Back" />
             </StackPanel>
@@ -225,6 +227,43 @@
       </Grid>
 
     </Grid>
+
+    <Border x:Name="ReadmeScreen" Background="#1B1D22" IsVisible="False" Padding="32">
+      <Grid RowDefinitions="Auto,*">
+        <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,16">
+          <TextBlock x:Name="ReadmeTitle" FontSize="28" FontWeight="Bold" VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis" />
+          <Button x:Name="ReadmeOnGitHub" Grid.Column="1" Content="Open on GitHub" Margin="12,0,0,0" />
+          <Button x:Name="ReadmeClose" Grid.Column="2" Content="Back" Margin="12,0,0,0" MinWidth="160" />
+        </Grid>
+        <Border Grid.Row="1" Background="#23262E" CornerRadius="8">
+          <ScrollViewer x:Name="ReadmeScroll" HorizontalScrollBarVisibility="Disabled">
+            <ContentControl x:Name="ReadmeBody" MaxWidth="980" Margin="32,24" HorizontalContentAlignment="Stretch" />
+          </ScrollViewer>
+        </Border>
+      </Grid>
+    </Border>
+
+    <Border x:Name="ShotScreen" Background="#111215" IsVisible="False" Padding="32">
+      <Grid RowDefinitions="Auto,*,Auto,Auto">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock x:Name="ShotTitle" FontSize="28" FontWeight="Bold" VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis" />
+          <TextBlock x:Name="ShotCount" Grid.Column="1" FontSize="18" Opacity="0.7" VerticalAlignment="Center" />
+        </Grid>
+        <Panel Grid.Row="1" Margin="0,16">
+          <Image x:Name="ShotImage" Stretch="Uniform" />
+          <TextBlock x:Name="ShotNote" FontSize="20" Opacity="0.6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Panel>
+        <TextBlock x:Name="ShotCaption" Grid.Row="2" HorizontalAlignment="Center" TextWrapping="Wrap"
+                   FontSize="16" Foreground="#C6D4DF" />
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12" Margin="0,16,0,0">
+          <Button x:Name="ShotPrevious" Content="Previous" MinWidth="160" />
+          <Button x:Name="ShotNext" Content="Next" MinWidth="160" />
+          <Button x:Name="ShotClose" Content="Back" MinWidth="160" />
+        </StackPanel>
+      </Grid>
+    </Border>
 
     <Border x:Name="Confirm" Background="#D9000000" IsVisible="False">
       <Border Background="#23262E" Padding="32" Width="820" MaxHeight="620"

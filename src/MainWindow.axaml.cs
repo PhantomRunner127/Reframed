@@ -29,6 +29,8 @@ public partial class MainWindow : Window
     bool _uninstalling, _running, _loading, _closeWhenDone, _viewingLog;
     Action _confirmed = () => { };
     Version? _update;
+    readonly List<(Bitmap Image, string Caption)> _shots = [];
+    int _shot, _shotRequest;
     readonly Dictionary<string, string> _latest = [];
     bool _checkingMods;
     Dictionary<string, int> _downloads = [];
@@ -75,6 +77,13 @@ public partial class MainWindow : Window
             if (Uri.TryCreate(_open?.Homepage, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps)
                 await Launcher.LaunchUriAsync(uri);
         });
+        OnClick("OpenReadme", async () => await OpenReadmeAsync());
+        OnClick("ReadmeClose", CloseReadme);
+        OnClick("ReadmeOnGitHub", async () => await OpenReadmeOnGitHubAsync());
+        OnClick("Screenshots", async () => await OpenShotsAsync());
+        OnClick("ShotPrevious", () => TurnShot(-1));
+        OnClick("ShotNext", () => TurnShot(1));
+        OnClick("ShotClose", CloseShots);
         OnClick("Cancel", CloseConfirm);
         OnClick("Run", () => _confirmed());
         OnClick("UpdateApp", AskUpdate);
@@ -243,7 +252,8 @@ public partial class MainWindow : Window
             if (latest is not null) _latest[id] = latest;
         _checkingMods = false;
 
-        if (Get<Border>("Console").IsVisible || Get<Border>("Confirm").IsVisible) return;
+        if (Get<Border>("Console").IsVisible || Get<Border>("Confirm").IsVisible
+            || Get<Border>("ReadmeScreen").IsVisible || Get<Border>("ShotScreen").IsVisible) return;
         if (Get<Grid>("SettingsScreen").IsVisible) ShowSettings();
         else if (_open is { } open) OpenPage(open);
         else
@@ -396,6 +406,7 @@ public partial class MainWindow : Window
         install.Content = HasUpdate(mod, installed) ? "Update" : installed is null ? "Install" : "Reinstall";
         Get<Button>("Uninstall").IsVisible = installed is not null && mod.Uninstall.Length > 0;
         Get<Button>("Homepage").IsVisible = !string.IsNullOrWhiteSpace(mod.Homepage);
+        Get<Button>("OpenReadme").IsVisible = Get<Button>("Screenshots").IsVisible = Readme.Parse(mod.Homepage) is not null;
 
         Get<Grid>("Library").IsVisible = false;
         Get<Grid>("Details").IsVisible = true;
@@ -412,6 +423,107 @@ public partial class MainWindow : Window
         FocusTile();
     }
 
+
+    async Task OpenReadmeAsync()
+    {
+        if (_open is not { } mod || Readme.Parse(mod.Homepage) is not { } repo) return;
+        Sounds.Play(Sounds.ShowModal);
+        var body = Get<ContentControl>("ReadmeBody");
+        var loading = new TextBlock { Text = "Loading...", FontSize = 18, Opacity = 0.6 };
+        body.Content = loading;
+        Get<TextBlock>("ReadmeTitle").Text = mod.Name;
+        Get<ScrollViewer>("ReadmeScroll").Offset = default;
+        Get<Grid>("Page").IsEnabled = false;
+        Get<Border>("ReadmeScreen").IsVisible = true;
+        FocusButton("ReadmeClose");
+        try
+        {
+            var page = await Readme.LoadAsync(repo.Owner, repo.Name);
+            if (body.Content == loading)
+                body.Content = ReadmeView.Build(page, async link => await OpenLinkAsync(link.AbsoluteUri));
+        }
+        catch (Exception e)
+        {
+            if (body.Content == loading)
+                loading.Text = e is InvalidDataException ? e.Message : "Could not load the README. Check your connection.";
+        }
+    }
+
+    async Task OpenReadmeOnGitHubAsync()
+    {
+        if (Readme.Parse(_open?.Homepage) is { } repo)
+            await OpenLinkAsync($"https://github.com/{repo.Owner}/{repo.Name}#readme");
+    }
+
+    void CloseReadme()
+    {
+        Sounds.Play(Sounds.HideModal);
+        Get<Border>("ReadmeScreen").IsVisible = false;
+        Get<ContentControl>("ReadmeBody").Content = null;
+        Get<Grid>("Page").IsEnabled = true;
+        FocusButton("OpenReadme");
+    }
+
+    async Task OpenShotsAsync()
+    {
+        if (_open is not { } mod || Readme.Parse(mod.Homepage) is not { } repo) return;
+        Sounds.Play(Sounds.ShowModal);
+        var request = ++_shotRequest;
+        _shots.Clear();
+        _shot = 0;
+        Get<TextBlock>("ShotTitle").Text = mod.Name;
+        ShowShot("Loading...");
+        Get<Grid>("Page").IsEnabled = false;
+        Get<Border>("ShotScreen").IsVisible = true;
+        FocusButton("ShotClose");
+        var problem = "No screenshots in this mod's README.";
+        try
+        {
+            var page = await Readme.LoadAsync(repo.Owner, repo.Name);
+            foreach (var shot in Readme.Shots(page))
+            {
+                var image = await Readme.ImageAsync(shot.Address);
+                if (request != _shotRequest) return;
+                if (image is null || image.PixelSize.Width < 300 || image.PixelSize.Height < 160) continue;
+                _shots.Add((image, shot.Caption));
+                ShowShot("");
+                if (_shots.Count == 2) FocusButton("ShotNext");
+            }
+        }
+        catch (Exception e)
+        {
+            problem = e is InvalidDataException ? e.Message : "Could not load screenshots. Check your connection.";
+        }
+        if (request == _shotRequest && _shots.Count == 0) ShowShot(problem);
+    }
+
+    void ShowShot(string note)
+    {
+        var any = _shots.Count > 0;
+        Get<Image>("ShotImage").Source = any ? _shots[_shot].Image : null;
+        Get<TextBlock>("ShotCaption").Text = any ? _shots[_shot].Caption : "";
+        Get<TextBlock>("ShotCount").Text = any ? $"{_shot + 1} / {_shots.Count}" : "";
+        Get<TextBlock>("ShotNote").Text = any ? "" : note;
+        Get<Button>("ShotPrevious").IsVisible = Get<Button>("ShotNext").IsVisible = _shots.Count > 1;
+    }
+
+    void TurnShot(int step)
+    {
+        if (_shots.Count < 2) return;
+        Sounds.Play(Sounds.Move);
+        _shot = (_shot + step + _shots.Count) % _shots.Count;
+        ShowShot("");
+    }
+
+    void CloseShots()
+    {
+        Sounds.Play(Sounds.HideModal);
+        _shotRequest++;
+        Get<Border>("ShotScreen").IsVisible = false;
+        Get<Image>("ShotImage").Source = null;
+        Get<Grid>("Page").IsEnabled = true;
+        FocusButton("Screenshots");
+    }
 
     void Ask(bool uninstall)
     {
@@ -819,6 +931,25 @@ public partial class MainWindow : Window
             else return false;
             return true;
         }
+        if (Get<Border>("ShotScreen").IsVisible)
+        {
+            if (key == Key.Escape) CloseShots();
+            else if (key is Key.Left or Key.Right) TurnShot(step);
+            else if (key is Key.Up or Key.Down) MoveFocus(Visible("ShotPrevious", "ShotNext", "ShotClose"), step);
+            else return false;
+            return true;
+        }
+        if (Get<Border>("ReadmeScreen").IsVisible)
+        {
+            var reading = Get<ScrollViewer>("ReadmeScroll");
+            if (key == Key.Escape) CloseReadme();
+            else if (key is Key.Left or Key.Right) MoveFocus(Visible("ReadmeOnGitHub", "ReadmeClose"), step);
+            else if (key is Key.Up or Key.Down) reading.Offset = reading.Offset.WithY(reading.Offset.Y + step * 90);
+            else if (key == Key.PageUp) reading.PageUp();
+            else if (key == Key.PageDown) reading.PageDown();
+            else return false;
+            return true;
+        }
         if (Get<Border>("Confirm").IsVisible)
         {
             if (key == Key.Escape) CloseConfirm();
@@ -846,7 +977,7 @@ public partial class MainWindow : Window
         if (_open is not null)
         {
             if (key == Key.Escape) ClosePage();
-            else if (key is Key.Left or Key.Right) MoveFocus(Visible("Install", "Uninstall", "Homepage", "Back"), step);
+            else if (key is Key.Left or Key.Right) MoveFocus(Visible("Install", "Uninstall", "OpenReadme", "Screenshots", "Homepage", "Back"), step);
             else if (key is Key.Up or Key.Down)
             {
                 var scroll = Get<ScrollViewer>("DetailScroll");
@@ -917,6 +1048,26 @@ public partial class MainWindow : Window
 
         if (view == "settings") OpenSettings();
         else if (view == "remove") AskRemoveApp();
+        else if (view == "shots")
+        {
+            var wanted = Array.IndexOf(args, "--mod") is var m and >= 0 && m + 1 < args.Length ? args[m + 1] : "";
+            if ((_catalog.FirstOrDefault(x => x.Id == wanted) ?? _catalog.FirstOrDefault()) is { } seen)
+            {
+                OpenPage(seen);
+                _ = OpenShotsAsync();
+                await Task.Delay(8000);
+            }
+        }
+        else if (view == "readme")
+        {
+            var wanted = Array.IndexOf(args, "--mod") is var m and >= 0 && m + 1 < args.Length ? args[m + 1] : "";
+            if ((_catalog.FirstOrDefault(x => x.Id == wanted) ?? _catalog.FirstOrDefault()) is { } read)
+            {
+                OpenPage(read);
+                await OpenReadmeAsync();
+                await Task.Delay(5000);
+            }
+        }
         else if (view != "" && ModRunner.Preview && _catalog.FirstOrDefault() is { } mod)
         {
             OpenPage(mod);
