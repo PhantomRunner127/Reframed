@@ -1,6 +1,10 @@
-# Reframed
+<p align="center">
+  <img src="src/Assets/icon.png" width="128" alt="Reframed logo">
+</p>
 
-A mod browser and installer for Steam Frame.
+<h1 align="center">Reframed</h1>
+
+<p align="center">A mod browser and installer for Steam Frame.</p>
 
 ## Install
 
