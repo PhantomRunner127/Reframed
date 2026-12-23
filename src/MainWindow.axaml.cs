@@ -26,7 +26,7 @@ public partial class MainWindow : Window
     Mod? _open;
     Mod? _lastTile;
     Mod? _featured;
-    bool _uninstalling, _running, _loading, _closeWhenDone, _viewingLog;
+    bool _uninstalling, _running, _loading, _restartWhenDone, _viewingLog;
     Action _confirmed = () => { };
     Version? _update;
     readonly List<(Bitmap Image, string Caption)> _shots = [];
@@ -84,6 +84,9 @@ public partial class MainWindow : Window
         OnClick("ShotPrevious", () => TurnShot(-1));
         OnClick("ShotNext", () => TurnShot(1));
         OnClick("ShotClose", CloseShots);
+        OnClick("UpdateCancel", _runner.Cancel);
+        OnClick("UpdateDone", CloseUpdate);
+        OnClick("UpdateCopy", async () => await CopyUpdateLogAsync());
         OnClick("Cancel", CloseConfirm);
         OnClick("Run", () => _confirmed());
         OnClick("UpdateApp", AskUpdate);
@@ -255,7 +258,8 @@ public partial class MainWindow : Window
         _checkingMods = false;
 
         if (Get<Border>("Console").IsVisible || Get<Border>("Confirm").IsVisible
-            || Get<Border>("ReadmeScreen").IsVisible || Get<Border>("ShotScreen").IsVisible) return;
+            || Get<Border>("ReadmeScreen").IsVisible || Get<Border>("ShotScreen").IsVisible
+            || Get<Border>("UpdateScreen").IsVisible) return;
         if (Get<Grid>("SettingsScreen").IsVisible) ShowSettings();
         else if (_open is { } open) OpenPage(open);
         else
@@ -802,13 +806,132 @@ public partial class MainWindow : Window
 
     async Task RunUpdateAsync(Version version)
     {
-        await RunInConsoleAsync("Updating Reframed...", async write =>
+        if (_running) return;
+        _running = true;
+        _restartWhenDone = false;
+        var log = new Log();
+        var progress = new UpdateProgress();
+        var finished = false;
+
+        Get<Grid>("Page").IsEnabled = false;
+        Get<Border>("Confirm").IsVisible = false;
+        Get<Grid>("SettingsScreen").IsVisible = false;
+        Get<TextBlock>("UpdateTitle").Text = "Updating Reframed";
+        Get<TextBlock>("UpdateVersions").Text = $"v{Updater.CurrentText}  →  v{version}";
+        Get<Button>("UpdateDone").IsVisible = false;
+        Get<Button>("UpdateCopy").IsVisible = false;
+        Get<Button>("UpdateCancel").IsVisible = true;
+        Get<Border>("UpdateScreen").IsVisible = true;
+        ShowProgress(progress);
+        FocusButton("UpdateCancel");
+
+        void Write(string chunk) => Dispatcher.UIThread.Post(() =>
         {
-            var ok = await _runner.RunScriptAsync("reframed-update", Updater.Command, write);
-            _closeWhenDone = ok && !ModRunner.Preview;
-            if (_closeWhenDone) write("\nClose Reframed, then open it again to use the new version.\n");
-            return ok;
-        }, $"Updated Reframed to v{version}", "Updating Reframed failed");
+            log.Append(chunk);
+            if (finished) return;
+            progress.Read(chunk);
+            ShowProgress(progress);
+        });
+
+        bool ok;
+        try
+        {
+            ok = ModRunner.Preview
+                ? await PretendUpdateAsync(Write)
+                : await _runner.RunScriptAsync("reframed-update", Updater.Command, Write);
+        }
+        catch (Exception e) { ok = false; Write($"\n{e.Message}\n"); }
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            finished = true;
+            _running = false;
+            _restartWhenDone = ok && !ModRunner.Preview;
+            InstallLogs.Save("Updating Reframed", ok, log.ToString());
+            Sounds.Play(ok ? Sounds.Success : Sounds.Failure);
+
+            var bar = Get<ProgressBar>("UpdateBar");
+            bar.IsIndeterminate = false;
+            bar.Value = ok ? 100 : 0;
+            Get<TextBlock>("UpdateTitle").Text = ok ? $"Updated to v{version}"
+                : _runner.Cancelled ? "Update cancelled" : "Update failed";
+            Get<TextBlock>("UpdateStep").Text = ok
+                ? ModRunner.Preview ? "Preview mode: nothing was changed." : "Restart Reframed to use the new version."
+                : _runner.Cancelled ? "The update was stopped." : "Check your connection and try again. Copy log has the details.";
+            Get<Button>("UpdateCancel").IsVisible = false;
+            Get<Button>("UpdateCopy").IsVisible = !ok;
+            Get<Button>("UpdateCopy").Content = "Copy log";
+            Get<Button>("UpdateCopy").Tag = log.ToString();
+            var done = Get<Button>("UpdateDone");
+            done.Content = _restartWhenDone ? "Restart Reframed" : "Done";
+            done.IsVisible = true;
+            Dispatcher.UIThread.Post(() => done.Focus(NavigationMethod.Directional), DispatcherPriority.Background);
+        });
+    }
+
+    void ShowProgress(UpdateProgress progress)
+    {
+        var bar = Get<ProgressBar>("UpdateBar");
+        bar.IsIndeterminate = !progress.Measured;
+        bar.Value = progress.Percent;
+        Get<TextBlock>("UpdateStep").Text = progress.Label;
+        Get<Button>("UpdateCancel").IsEnabled = progress.Stage < UpdateStage.Installing;
+    }
+
+    async Task<bool> PretendUpdateAsync(Action<string> output)
+    {
+        for (var percent = 0; percent <= 100; percent += 4)
+        {
+            output($"\r{percent}.0%");
+            await Task.Delay(120);
+        }
+        output("\nUnpacking...\n");
+        await Task.Delay(900);
+        output("Installing...\n");
+        await Task.Delay(900);
+        return true;
+    }
+
+    void CloseUpdate()
+    {
+        if (_restartWhenDone)
+        {
+            Restart();
+            return;
+        }
+        Sounds.Play(Sounds.HideModal);
+        Get<Border>("UpdateScreen").IsVisible = false;
+        Get<Grid>("Page").IsEnabled = true;
+        if (_open is { } mod) OpenPage(mod);
+        else
+        {
+            RefreshLibrary();
+            FocusTile();
+        }
+    }
+
+    void Restart()
+    {
+        try
+        {
+            var app = Path.Combine(AppContext.BaseDirectory, "Reframed");
+            using var process = Process.Start(new ProcessStartInfo(app) { WorkingDirectory = AppContext.BaseDirectory });
+            Close();
+        }
+        catch (Exception e)
+        {
+            Get<TextBlock>("UpdateStep").Text = $"Could not restart: {e.Message}. Close Reframed and open it again.";
+            _restartWhenDone = false;
+            Get<Button>("UpdateDone").Content = "Done";
+        }
+    }
+
+    async Task CopyUpdateLogAsync()
+    {
+        if (Clipboard is null) return;
+        var button = Get<Button>("UpdateCopy");
+        await Clipboard.SetTextAsync(button.Tag as string ?? "");
+        button.Content = "Copied";
     }
 
     void AskUpdateMods()
@@ -868,7 +991,6 @@ public partial class MainWindow : Window
     {
         if (_running) return;
         _running = true;
-        _closeWhenDone = false;
         var log = new Log();
         var title = Get<TextBlock>("ConsoleTitle");
         var text = Get<SelectableTextBlock>("LogText");
@@ -907,7 +1029,7 @@ public partial class MainWindow : Window
         Get<Grid>("InputRow").IsVisible = false;
         Get<Button>("Stop").IsVisible = false;
         var done = Get<Button>("Done");
-        done.Content = _closeWhenDone ? "Close Reframed" : "Done";
+        done.Content = "Done";
         done.IsVisible = true;
         Dispatcher.UIThread.Post(() => done.Focus(NavigationMethod.Directional), DispatcherPriority.Background);
     }
@@ -925,11 +1047,6 @@ public partial class MainWindow : Window
             _viewingLog = false;
             Get<Border>("Console").IsVisible = false;
             FocusButton("NavLogs");
-            return;
-        }
-        if (_closeWhenDone)
-        {
-            Close();
             return;
         }
         Get<Border>("Console").IsVisible = false;
@@ -953,6 +1070,13 @@ public partial class MainWindow : Window
         var typing = FocusManager?.GetFocusedElement() is TextBox;
         var step = key is Key.Left or Key.Up ? -1 : 1;
 
+        if (Get<Border>("UpdateScreen").IsVisible)
+        {
+            if (key == Key.Escape && !_running && !_restartWhenDone) CloseUpdate();
+            else if (key is Key.Left or Key.Right) MoveFocus(Visible("UpdateCopy", "UpdateCancel", "UpdateDone"), step);
+            else return key is Key.Escape or Key.Up or Key.Down or Key.F1;
+            return true;
+        }
         if (Get<Border>("Console").IsVisible)
         {
             if (key == Key.Enter && _input.IsFocused) SendInput();
@@ -1079,6 +1203,12 @@ public partial class MainWindow : Window
 
         if (view == "settings") OpenSettings();
         else if (view == "remove") AskRemoveApp();
+        else if (view == "update")
+        {
+            _ = RunUpdateAsync(new Version(9, 9, 9));
+            var wait = Array.IndexOf(args, "--wait") is var w and >= 0 ? int.Parse(args[w + 1]) : 1500;
+            await Task.Delay(wait);
+        }
         else if (view == "shots")
         {
             var wanted = Array.IndexOf(args, "--mod") is var m and >= 0 && m + 1 < args.Length ? args[m + 1] : "";
