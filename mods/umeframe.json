@@ -7,7 +7,6 @@
   "summary": "Camera hand tracking for Steam Frame (UmeFrame).",
   "description": "Hand tracking using the headset's cameras, fed to SteamVR as tracked hands with pinch to click and gestures. It is an early release and may break after Steam or SteamOS updates.\n\nThe installer asks whether to turn on the camera tap. Hand tracking needs it to get camera frames.\n\nFor PC games streamed over Steam Link, update the PC side too. Settings are kept when you uninstall.",
   "homepage": "https://github.com/Minty245/UmeFrame",
-  "cover": "covers/umeframe.png",
   "gradient": ["#1F6664", "#103A39"],
   "check": "~/.local/share/frame-hand-tracking/driver/fht",
   "install": [

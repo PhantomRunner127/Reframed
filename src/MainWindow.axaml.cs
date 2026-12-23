@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
@@ -25,7 +26,7 @@ public partial class MainWindow : Window
     Mod? _open;
     Mod? _lastTile;
     Mod? _featured;
-    bool _uninstalling, _running, _loading, _closeWhenDone;
+    bool _uninstalling, _running, _loading, _closeWhenDone, _viewingLog;
     Action _confirmed = () => { };
     Version? _update;
     readonly Dictionary<string, string> _latest = [];
@@ -83,6 +84,11 @@ public partial class MainWindow : Window
         OnClick("Send", SendInput);
         OnClick("Stop", _runner.Cancel);
         OnClick("Done", CloseConsole);
+        OnClick("CopyLog", async () => await CopyLogAsync());
+        const string repo = "https://github.com/PhantomRunner127/Reframed";
+        OnClick("RepoLink", async () => await OpenLinkAsync(repo));
+        OnClick("IssueLink", async () => await OpenLinkAsync(repo + "/issues/new"));
+        OnClick("SubmitLink", async () => await OpenLinkAsync(repo + "/issues/new?template=submit-mod.yml"));
         AddHandler(KeyDownEvent, HandleKey, RoutingStrategies.Tunnel);
 
         Closing += (_, e) => e.Cancel = _running;
@@ -110,7 +116,7 @@ public partial class MainWindow : Window
         };
     }
 
-    static readonly string[] Sections = ["General", "Updates"];
+    static readonly string[] Sections = ["General", "Updates", "Logs", "About"];
 
     void StartLarge()
     {
@@ -137,24 +143,51 @@ public partial class MainWindow : Window
         SetStatus("Loading mod list...");
         try
         {
-            _source = IModSource.Create(Settings.Load());
-            var catalog = await _source.LoadAsync();
+            var settings = Settings.Load();
+            _source = IModSource.Create(settings);
+            var online = !settings.Source.Equals("folder", StringComparison.OrdinalIgnoreCase);
+
+            Catalog catalog;
+            DateTime? saved = null;
+            try { catalog = await _source.LoadAsync(); }
+            catch (Exception e) when (online && CatalogCache.Load() is not null)
+            {
+                catalog = new Catalog([], [e.Message]);
+            }
+            if (online && catalog.Mods.Count == 0 && catalog.Errors.Count > 0 && CatalogCache.Load() is { } cache)
+            {
+                catalog = new Catalog(cache.Mods, []);
+                saved = cache.When;
+            }
 
             var duplicates = catalog.Mods.GroupBy(m => m.Id).Where(g => g.Count() > 1).Select(g => g.Key);
             catalog.Errors.AddRange(duplicates.Select(id => $"Duplicate id \"{id}\", only the first is shown"));
             _catalog = catalog.Mods.DistinctBy(m => m.Id).OrderBy(m => m.Name).ToList();
+            if (online && saved is null && catalog.Errors.Count == 0) CatalogCache.Save(_catalog);
 
             _art.Clear();
             foreach (var mod in _catalog)
             {
+                byte[]? bytes = null;
                 try
                 {
-                    if (await _source.ReadImageAsync(mod) is { } bytes)
-                        _art[mod.Id] = new Bitmap(new MemoryStream(bytes));
+                    if (saved is null) bytes = await _source.ReadImageAsync(mod);
+                    if (bytes is not null && online) CatalogCache.SaveImage(mod, bytes);
+                }
+                catch (Exception e)
+                {
+                    if (CatalogCache.LoadImage(mod) is null) catalog.Errors.Add($"{mod.Name} image: {e.Message}");
+                }
+                try
+                {
+                    bytes ??= online && !string.IsNullOrEmpty(mod.Cover) ? CatalogCache.LoadImage(mod) : null;
+                    if (bytes is not null) _art[mod.Id] = new Bitmap(new MemoryStream(bytes));
                 }
                 catch (Exception e) { catalog.Errors.Add($"{mod.Name} image: {e.Message}"); }
             }
 
+            if (saved is { } when) SetStatus($"Could not reach GitHub. Showing the list saved {when:MMM d, HH:mm}.");
+            else
             SetStatus(catalog.Errors.Count == 0
                 ? (ModRunner.Preview ? "Preview mode: scripts are not run  ·  " : "") + $"{_catalog.Count} mods"
                 : $"{catalog.Errors.Count} problem(s): {string.Join("; ", catalog.Errors)}");
@@ -482,13 +515,84 @@ public partial class MainWindow : Window
             Get<StackPanel>("Section" + name).IsVisible = name == section;
             Get<Button>("Nav" + name).Classes.Set("selected", name == section);
         }
+        if (section == "Logs") ShowLogs();
+        if (section == "About") Get<TextBlock>("AboutVersion").Text = $"Reframed {Updater.CurrentText}";
     }
 
-    string[] SectionControls => _section switch
+    IEnumerable<Button> SectionControls => _section switch
     {
-        "General" => ["SoundsToggle", "CountToggle", "RemoveApp"],
-        _ => ["CheckUpdates", "UpdateAllMods", "UpdatesToggle"],
+        "General" => Visible("SoundsToggle", "CountToggle", "RemoveApp"),
+        "Logs" => Get<StackPanel>("LogList").Children.OfType<Button>(),
+        "About" => Visible("RepoLink", "IssueLink", "SubmitLink"),
+        _ => Visible("CheckUpdates", "UpdateAllMods", "UpdatesToggle"),
     };
+
+    void ShowLogs()
+    {
+        var panel = Get<StackPanel>("LogList");
+        panel.Children.Clear();
+        var logs = InstallLogs.List();
+        Get<TextBlock>("LogsNote").Text = logs.Count == 0
+            ? "Nothing yet. A log is saved each time you install, remove or update something."
+            : "Open a log to read or copy it. If a mod fails, send the log to whoever is helping you.";
+
+        foreach (var log in logs)
+        {
+            var row = new Button
+            {
+                Classes = { "row" },
+                Content = new StackPanel
+                {
+                    Spacing = 4,
+                    Children =
+                    {
+                        new TextBlock { Classes = { "rowtitle" }, Text = log.Title },
+                        new TextBlock
+                        {
+                            Classes = { "rowtext" },
+                            Text = $"{log.When:MMM d, HH:mm}  ·  {(log.Ok ? "Worked" : "Failed")}",
+                        },
+                    },
+                },
+            };
+            row.Click += (_, _) => OpenLog(log);
+            panel.Children.Add(row);
+        }
+    }
+
+    void OpenLog(InstallLog log)
+    {
+        string text;
+        try { text = File.ReadAllText(log.File); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { text = e.Message; }
+
+        Sounds.Play(Sounds.Open);
+        _viewingLog = true;
+        Get<TextBlock>("ConsoleTitle").Text = log.Title;
+        Get<SelectableTextBlock>("LogText").Text = text;
+        Get<Grid>("InputRow").IsVisible = false;
+        Get<Button>("Stop").IsVisible = false;
+        Get<Button>("CopyLog").Content = "Copy log";
+        Get<Button>("CopyLog").IsVisible = true;
+        var done = Get<Button>("Done");
+        done.Content = "Done";
+        done.IsVisible = true;
+        Get<Border>("Console").IsVisible = true;
+        FocusButton("Done");
+    }
+
+    async Task OpenLinkAsync(string url)
+    {
+        Sounds.Play(Sounds.Activate);
+        await Launcher.LaunchUriAsync(new Uri(url));
+    }
+
+    async Task CopyLogAsync()
+    {
+        if (Clipboard is null) return;
+        await Clipboard.SetTextAsync(Get<SelectableTextBlock>("LogText").Text ?? "");
+        Get<Button>("CopyLog").Content = "Copied";
+    }
 
     void CloseSettings()
     {
@@ -636,6 +740,8 @@ public partial class MainWindow : Window
         Get<Grid>("InputRow").IsVisible = !ModRunner.Preview;
         Get<Button>("Stop").IsVisible = true;
         Get<Button>("Done").IsVisible = false;
+        Get<Button>("CopyLog").IsVisible = false;
+        _viewingLog = false;
 
         void Write(string chunk) => Dispatcher.UIThread.Post(() =>
         {
@@ -651,6 +757,7 @@ public partial class MainWindow : Window
         try { ok = await work(Write); }
         catch (Exception e) { ok = false; Write($"\n{e.Message}\n"); }
 
+        Dispatcher.UIThread.Post(() => InstallLogs.Save(running.TrimEnd('.'), ok, log.ToString()), DispatcherPriority.Background);
         _running = false;
         Sounds.Play(ok ? Sounds.Success : Sounds.Failure);
         title.Text = ok ? succeeded + (ModRunner.Preview ? " (preview)" : "") : failed;
@@ -670,6 +777,13 @@ public partial class MainWindow : Window
 
     void CloseConsole()
     {
+        if (_viewingLog)
+        {
+            _viewingLog = false;
+            Get<Border>("Console").IsVisible = false;
+            FocusButton("NavLogs");
+            return;
+        }
         if (_closeWhenDone)
         {
             Close();
@@ -701,7 +815,7 @@ public partial class MainWindow : Window
             if (key == Key.Enter && _input.IsFocused) SendInput();
             else if (key == Key.Escape && !_running) CloseConsole();
             else if (key is Key.Left or Key.Right && !typing)
-                MoveFocus(Visible("Yes", "No", "Send", "Stop", "Done"), step);
+                MoveFocus(Visible("Yes", "No", "Send", "Stop", "CopyLog", "Done"), step);
             else return false;
             return true;
         }
@@ -714,13 +828,13 @@ public partial class MainWindow : Window
         }
         if (Get<Grid>("SettingsScreen").IsVisible)
         {
-            var nav = Visible("NavGeneral", "NavUpdates", "SettingsDone").ToList();
+            var nav = Visible("NavGeneral", "NavUpdates", "NavLogs", "NavAbout", "SettingsDone").ToList();
             var inNav = nav.Any(b => b.IsFocused);
             if (key == Key.F1 || (key == Key.Escape && inNav)) CloseSettings();
             else if (key == Key.Escape || (key == Key.Left && !inNav)) FocusButton("Nav" + _section);
             else if (inNav && (key == Key.Right || (key == Key.Enter && !Get<Button>("SettingsDone").IsFocused)))
-                MoveFocus(Visible(SectionControls), 0);
-            else if (key is Key.Up or Key.Down) MoveFocus(inNav ? nav : Visible(SectionControls), step);
+                MoveFocus(SectionControls, 0);
+            else if (key is Key.Up or Key.Down) MoveFocus(inNav ? nav : SectionControls, step);
             else return false;
             return true;
         }

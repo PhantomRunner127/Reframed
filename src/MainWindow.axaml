@@ -108,6 +108,8 @@
           <StackPanel Margin="0,48,0,0">
             <Button x:Name="NavGeneral" Classes="nav" Content="General" />
             <Button x:Name="NavUpdates" Classes="nav" Content="Updates" />
+            <Button x:Name="NavLogs" Classes="nav" Content="Logs" />
+            <Button x:Name="NavAbout" Classes="nav" Content="About" />
           </StackPanel>
         </DockPanel>
 
@@ -142,6 +144,49 @@
                     <TextBlock Classes="rowtext" Text="Installed mods stay on your headset" />
                   </StackPanel>
                   <Button x:Name="RemoveApp" Grid.Column="1" Content="Remove" MinWidth="240" />
+                </Grid>
+              </Border>
+            </StackPanel>
+
+            <StackPanel x:Name="SectionLogs" Spacing="4">
+              <TextBlock x:Name="LogsNote" Classes="rowtext" Margin="0,0,0,8" />
+              <StackPanel x:Name="LogList" Spacing="4" />
+            </StackPanel>
+
+            <StackPanel x:Name="SectionAbout" Spacing="4">
+              <Border Classes="row">
+                <StackPanel Spacing="4">
+                  <TextBlock x:Name="AboutVersion" Classes="rowtitle" />
+                  <TextBlock Classes="rowtext" Text="A mod browser and installer for Steam Frame. Made by PhantomRunner127 and released under the MIT license." />
+                  <TextBlock Classes="rowtext" Text="Mods belong to their own authors, who are named on each one. Reframed is not made or endorsed by Valve." />
+                </StackPanel>
+              </Border>
+              <TextBlock Classes="heading" Text="Links" />
+              <Border Classes="row">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel VerticalAlignment="Center" Spacing="4" Margin="0,0,16,0">
+                    <TextBlock Classes="rowtitle" Text="GitHub repo" />
+                    <TextBlock Classes="rowtext" Text="Source code, releases and install instructions" />
+                  </StackPanel>
+                  <Button x:Name="RepoLink" Grid.Column="1" Content="Open" MinWidth="160" />
+                </Grid>
+              </Border>
+              <Border Classes="row">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel VerticalAlignment="Center" Spacing="4" Margin="0,0,16,0">
+                    <TextBlock Classes="rowtitle" Text="Report a problem" />
+                    <TextBlock Classes="rowtext" Text="Tell us what broke, and attach a log if you can" />
+                  </StackPanel>
+                  <Button x:Name="IssueLink" Grid.Column="1" Content="Open" MinWidth="160" />
+                </Grid>
+              </Border>
+              <Border Classes="row">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel VerticalAlignment="Center" Spacing="4" Margin="0,0,16,0">
+                    <TextBlock Classes="rowtitle" Text="Upload a mod" />
+                    <TextBlock Classes="rowtext" Text="Add your mod to the list" />
+                  </StackPanel>
+                  <Button x:Name="SubmitLink" Grid.Column="1" Content="Open" MinWidth="160" />
                 </Grid>
               </Border>
             </StackPanel>
@@ -218,6 +263,7 @@
         </Grid>
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0" Spacing="12">
           <Button x:Name="Stop" Content="Stop" />
+          <Button x:Name="CopyLog" Content="Copy log" />
           <Button x:Name="Done" Classes="green" Content="Done" MinWidth="160" />
         </StackPanel>
       </Grid>

@@ -7,7 +7,6 @@
   "summary": "Double knock the headset or controllers to toggle passthrough.",
   "description": "Knock twice on the headset or a controller to switch passthrough on or off.\n\nBefore installing, turn on Developer Mode and CEF Remote Debugging in the Frame settings. CEF Remote Debugging lets other programs control Steam, so only turn it on if you accept that.\n\nA Steam update can break the Room View button until KnockThru is updated. The installer adds KnockThru to Steam. Uninstalling keeps your settings.",
   "homepage": "https://github.com/VioletTides/KnockThru",
-  "cover": "covers/knockthru.png",
   "gradient": ["#3B2F5C", "#221B38"],
   "check": "~/KnockThru/knockthru",
   "install": [
