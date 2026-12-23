@@ -424,15 +424,25 @@ public partial class MainWindow : Window
         holder.Content = null;
         text.IsVisible = true;
         if (!mod.UseReadme || Readme.Parse(mod.Homepage) is not { } repo) return;
+        var status = new TextBlock { Text = "Loading Read Me...", FontSize = 18, Opacity = 0.6 };
+        holder.Content = status;
+        text.IsVisible = false;
         try
         {
             var page = await Readme.LoadAsync(repo.Owner, repo.Name);
-            if (!ReferenceEquals(_open, mod)) return;
+            if (holder.Content != status) return;
             holder.Content = ReadmeView.Build(page, async link => await OpenLinkAsync(link.AbsoluteUri));
-            text.IsVisible = false;
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidDataException) { }
+        catch (Exception e)
+        {
+            if (holder.Content != status) return;
+            status.Text = ReadmeFailure(e);
+            text.IsVisible = true;
+        }
     }
+
+    static string ReadmeFailure(Exception e) =>
+        "Failed to load Read Me. " + (e is InvalidDataException ? e.Message : "Check your connection.");
 
     void ClosePage()
     {
@@ -450,7 +460,7 @@ public partial class MainWindow : Window
         if (_open is not { } mod || Readme.Parse(mod.Homepage) is not { } repo) return;
         Sounds.Play(Sounds.ShowModal);
         var body = Get<ContentControl>("ReadmeBody");
-        var loading = new TextBlock { Text = "Loading...", FontSize = 18, Opacity = 0.6 };
+        var loading = new TextBlock { Text = "Loading Read Me...", FontSize = 18, Opacity = 0.6 };
         body.Content = loading;
         Get<TextBlock>("ReadmeTitle").Text = mod.Name;
         Get<ScrollViewer>("ReadmeScroll").Offset = default;
@@ -466,7 +476,7 @@ public partial class MainWindow : Window
         catch (Exception e)
         {
             if (body.Content == loading)
-                loading.Text = e is InvalidDataException ? e.Message : "Could not load the README. Check your connection.";
+                loading.Text = ReadmeFailure(e);
         }
     }
 

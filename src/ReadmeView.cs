@@ -187,7 +187,7 @@ sealed class ReadmeView
                 Picture(e, flow, style);
                 return;
             case "video":
-                if (Resolve(e.GetAttribute("src"), _page.ImageBase) is { } video)
+                if (Readme.ResolveImage(e.GetAttribute("src"), _page.ImageBase) is { } video)
                     Add(flow, "▶ Watch the video", style with { Color = Accent, Link = video });
                 return;
             case "input":
@@ -206,6 +206,7 @@ sealed class ReadmeView
                 style = style with { Decorations = TextDecorations.Underline };
                 break;
             case "code" or "tt" or "kbd" or "samp" or "math-renderer":
+            case "span" or "div" when e.ClassList.Contains("math"):
                 style = style with { Code = true };
                 break;
             case "sup":
@@ -217,7 +218,7 @@ sealed class ReadmeView
             case "a":
                 var href = e.GetAttribute("href") ?? "";
                 if (href.StartsWith('#')) style = style with { Color = Accent, Anchor = href };
-                else if (Resolve(href, _page.LinkBase) is { } link) style = style with { Color = Accent, Link = link };
+                else if (Readme.Resolve(href, _page.LinkBase) is { } link) style = style with { Color = Accent, Link = link };
                 break;
         }
         foreach (var child in e.ChildNodes) Inline(child, flow, style);
@@ -267,18 +268,13 @@ sealed class ReadmeView
         flow.EndsWithSpace = text[^1] == ' ';
     }
 
-    static Uri? Resolve(string? address, Uri from) =>
-        !string.IsNullOrWhiteSpace(address) && Uri.TryCreate(from, address, out var uri) && uri.Scheme == Uri.UriSchemeHttps
-            ? uri
-            : null;
-
     void Picture(IElement e, Flow flow, Style style)
     {
         var alt = e.GetAttribute("alt") ?? "";
         var source = e.ParentElement?.LocalName == "picture"
             ? e.ParentElement.QuerySelector("source[media*=dark]")?.GetAttribute("srcset")?.Split(' ')[0]
             : null;
-        if (Resolve(source ?? e.GetAttribute("src"), _page.ImageBase) is not { } uri)
+        if (Readme.ResolveImage(source ?? e.GetAttribute("src"), _page.ImageBase) is not { } uri)
         {
             Add(flow, alt, style);
             return;
@@ -478,7 +474,7 @@ sealed class ReadmeView
                         taken.Add((y, x));
 
                 var header = cell.LocalName == "th";
-                var align = cell.GetAttribute("align") switch
+                var align = (cell.GetAttribute("align") ?? cell.GetAttribute("style")?.Replace("text-align:", "").Trim(' ', ';')) switch
                 {
                     "center" => TextAlignment.Center,
                     "right" => TextAlignment.Right,

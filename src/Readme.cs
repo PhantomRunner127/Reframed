@@ -1,8 +1,9 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
 using AngleSharp.Html.Parser;
 using Avalonia.Media.Imaging;
+using Markdig;
+using Markdig.Extensions.AutoIdentifiers;
 using SkiaSharp;
 using Svg.Skia;
 
@@ -15,14 +16,25 @@ sealed record Shot(Uri Address, string Caption);
 static partial class Readme
 {
     static readonly Dictionary<string, ReadmePage> Pages = [];
+    static readonly string[] FileNames =
+        ["README.md", "readme.md", "Readme.md", "README.markdown", "README", ".github/README.md", "docs/README.md"];
+    static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
+        .UseAlertBlocks()
+        .UseAutoIdentifiers(AutoIdentifierOptions.GitHub)
+        .UseAutoLinks()
+        .UseEmojiAndSmiley(enableSmileys: false)
+        .UseEmphasisExtras()
+        .UseFootnotes()
+        .UseMathematics()
+        .UsePipeTables()
+        .UseTaskLists()
+        .UseYamlFrontMatter()
+        .Build();
     static readonly Dictionary<Uri, Bitmap?> Images = [];
     const int LargestImage = 12 * 1024 * 1024;
 
     [GeneratedRegex(@"^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(\.git)?(?:[/?#]|$)")]
     private static partial Regex Repository();
-
-    [GeneratedRegex("data-path=\"([^\"]*)\"")]
-    private static partial Regex DataPath();
 
     public static (string Owner, string Name)? Parse(string? homepage)
     {
@@ -35,20 +47,39 @@ static partial class Readme
         var key = $"{owner}/{name}";
         if (Pages.TryGetValue(key, out var cached)) return cached;
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{key}/readme");
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github.html+json"));
-        using var response = await Http.Client.SendAsync(request);
-        if (response.StatusCode == HttpStatusCode.NotFound)
-            throw new InvalidDataException("This repo has no README.");
-        if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
-            throw new InvalidDataException("GitHub is limiting requests right now. Try again later, or open it on GitHub.");
-        response.EnsureSuccessStatusCode();
+        foreach (var file in FileNames)
+        {
+            var address = new Uri($"https://raw.githubusercontent.com/{key}/HEAD/{file}");
+            using var response = await Http.Client.GetAsync(address);
+            if (response.StatusCode == HttpStatusCode.NotFound) continue;
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                throw new InvalidDataException("GitHub is limiting requests right now. Try again later, or open it on GitHub.");
+            response.EnsureSuccessStatusCode();
 
-        var html = await response.Content.ReadAsStringAsync();
-        var path = WebUtility.HtmlDecode(DataPath().Match(html).Groups[1].Value);
-        return Pages[key] = new ReadmePage(html,
-            new Uri($"https://github.com/{key}/blob/HEAD/{path}"),
-            new Uri($"https://github.com/{key}/raw/HEAD/{path}"));
+            var html = Markdown.ToHtml(await response.Content.ReadAsStringAsync(), Pipeline);
+            return Pages[key] = new ReadmePage(html, new Uri($"https://github.com/{key}/blob/HEAD/{file}"), address);
+        }
+        throw new InvalidDataException("This repo has no README.");
+    }
+
+    public static Uri? Resolve(string? address, Uri from)
+    {
+        if (string.IsNullOrWhiteSpace(address)) return null;
+        if (address.StartsWith('/') && !address.StartsWith("//"))
+        {
+            var root = from.Segments.TakeWhile(s => s != "HEAD/");
+            from = new Uri(from, string.Concat(root) + "HEAD/");
+            address = address.TrimStart('/');
+        }
+        return Uri.TryCreate(from, address, out var uri) && uri.Scheme == Uri.UriSchemeHttps ? uri : null;
+    }
+
+    public static Uri? ResolveImage(string? address, Uri from)
+    {
+        var uri = Resolve(address, from);
+        return uri is { Host: "github.com" } && uri.AbsolutePath.Contains("/blob/")
+            ? new Uri(uri.AbsoluteUri.Replace("/blob/", "/raw/"))
+            : uri;
     }
 
     public static List<Shot> Shots(ReadmePage page)
@@ -56,10 +87,8 @@ static partial class Readme
         var shots = new List<Shot>();
         foreach (var image in new HtmlParser().ParseDocument(page.Html).QuerySelectorAll("img"))
         {
-            var address = image.GetAttribute("src");
-            if (string.IsNullOrWhiteSpace(address) || !Uri.TryCreate(page.ImageBase, address, out var uri)
-                || uri.Scheme != Uri.UriSchemeHttps) continue;
-            var original = image.GetAttribute("data-canonical-src") ?? uri.AbsoluteUri;
+            if (ResolveImage(image.GetAttribute("src"), page.ImageBase) is not { } uri) continue;
+            var original = uri.AbsoluteUri;
             if (original.Contains("shields.io") || original.Contains("badge") || original.Split('?')[0].EndsWith(".svg"))
                 continue;
             if (shots.All(s => s.Address != uri))

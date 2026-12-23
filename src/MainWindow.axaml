@@ -91,9 +91,9 @@
             <StackPanel Margin="40,24" MaxWidth="860" HorizontalAlignment="Left" Spacing="16">
               <TextBlock FontSize="16" FontWeight="SemiBold" Foreground="#66C0F4" TextWrapping="Wrap"
                          Text="After installing or uninstalling, restart your Steam Frame. Most mods need it to work." />
+              <ContentControl x:Name="DetailReadme" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" />
               <TextBlock x:Name="DetailText"
                          FontSize="18" LineHeight="28" TextWrapping="Wrap" Foreground="#C6D4DF" />
-              <ContentControl x:Name="DetailReadme" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" />
             </StackPanel>
           </ScrollViewer>
         </Grid>
