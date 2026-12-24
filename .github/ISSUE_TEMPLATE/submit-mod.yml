@@ -85,7 +85,7 @@ body:
     id: cover
     attributes:
       label: Cover image
-      description: Drag an image here (600x800 works best) or paste an https link.
+      description: Drag an image here (600x800 works best) or paste an https link. A GIF or animated WebP plays on hover, and its first frame is shown the rest of the time. Keep it under 5 MB.
   - type: input
     id: gradient
     attributes:

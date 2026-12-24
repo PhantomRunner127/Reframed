@@ -63,7 +63,7 @@ Open the [removal form](https://github.com/PhantomRunner127/Reframed/issues/new?
 ## Upload a mod
 
 1. Open the [Submit a mod form](https://github.com/PhantomRunner127/Reframed/issues/new?template=submit-mod.yml). You need a GitHub account.
-2. Fill in the name, description, install commands and, if you have them, uninstall commands and a cover image. Tick **Use readme for description** to show your repo's README on the mod page instead.
+2. Fill in the name, description, install commands and, if you have them, uninstall commands and a cover image (a GIF or animated WebP plays on hover). Tick **Use readme for description** to show your repo's README on the mod page instead.
 3. An automatic check comments on your issue if something needs fixing. Edit the issue to run it again.
 4. A maintainer reviews the commands. Once approved, your mod appears in Reframed after a **Refresh**.
 

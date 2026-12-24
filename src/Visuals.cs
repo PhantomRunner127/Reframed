@@ -131,7 +131,7 @@ static class Visuals
         block.Inlines.Add(new Run("FRAMED") { Foreground = Brushes.White });
     }
 
-    public static Control Tile(Mod mod, string? installed, bool update, Bitmap? art, int downloads,
+    public static Panel Tile(Mod mod, string? installed, bool update, Bitmap? art, int downloads,
         bool broken, bool fresh, bool favorite)
     {
         var panel = new Panel { ClipToBounds = true };

@@ -18,6 +18,7 @@ public partial class MainWindow : Window
 
     readonly ModRunner _runner = new();
     readonly Dictionary<string, Bitmap> _art = [];
+    readonly Dictionary<string, byte[]> _animations = [];
     readonly TextBox _search, _input;
     IModSource? _source;
     List<Mod> _catalog = [];
@@ -257,6 +258,7 @@ public partial class MainWindow : Window
             if (online && saved is null && catalog.Errors.Count == 0) CatalogCache.Save(_catalog);
 
             _art.Clear();
+            _animations.Clear();
             foreach (var mod in _catalog)
             {
                 byte[]? bytes = null;
@@ -273,6 +275,7 @@ public partial class MainWindow : Window
                 {
                     bytes ??= online && !string.IsNullOrEmpty(mod.Cover) ? CatalogCache.LoadImage(mod) : null;
                     if (bytes is not null) _art[mod.Id] = new Bitmap(new MemoryStream(bytes));
+                    if (bytes is not null && AnimatedCover.IsAnimated(bytes)) _animations[mod.Id] = bytes;
                 }
                 catch (Exception e) { catalog.Errors.Add($"{mod.Name} image: {e.Message}"); }
             }
@@ -415,12 +418,11 @@ public partial class MainWindow : Window
             if (!$"{mod.Name}\n{mod.Author}\n{mod.Summary}".Contains(query, StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            var tile = new Button
-            {
-                Classes = { "tile" }, Tag = mod,
-                Content = Visuals.Tile(mod, installed, HasUpdate(mod, installed), _art.GetValueOrDefault(mod.Id),
-                    _downloads.GetValueOrDefault(mod.Id, -1), IsBroken(mod), IsNew(mod), IsFavorite(mod)),
-            };
+            var content = Visuals.Tile(mod, installed, HasUpdate(mod, installed), _art.GetValueOrDefault(mod.Id),
+                _downloads.GetValueOrDefault(mod.Id, -1), IsBroken(mod), IsNew(mod), IsFavorite(mod));
+            var tile = new Button { Classes = { "tile" }, Tag = mod, Content = content };
+            if (_animations.TryGetValue(mod.Id, out var animation))
+                Animate(tile, new AnimatedCover(animation, content.Children.OfType<Image>().First(), _art[mod.Id]));
             tile.Click += (_, _) => { Sounds.Play(Sounds.Open); OpenPage(mod); };
             tile.PointerEntered += (_, _) =>
             {
@@ -437,6 +439,17 @@ public partial class MainWindow : Window
         Get<Border>("FeaturedFrame").IsVisible = shown.Count > 0;
         _featured = null;
         if (shown.Count > 0) Feature(shown.FirstOrDefault(m => m.Id == _lastTile?.Id) ?? shown[0]);
+    }
+
+    static void Animate(Button tile, AnimatedCover cover)
+    {
+        tile.PointerEntered += (_, _) => cover.Play();
+        tile.PointerExited += (_, _) => cover.Stop();
+        tile.GotFocus += (_, e) =>
+        {
+            if (e.NavigationMethod is NavigationMethod.Tab or NavigationMethod.Directional) cover.Play();
+        };
+        tile.LostFocus += (_, _) => cover.Stop();
     }
 
     void SizeTiles()
