@@ -152,7 +152,7 @@ static class Visuals
         {
             Background = Linear(At(0, 0.55), At(0, 1), Color.Parse("#00000000"), Color.Parse("#B8000000")),
         });
-        var name = Text("", 21, FontWeight.Black);
+        var name = Text("", 19, FontWeight.Black);
         Title(name, mod);
         var author = Text(mod.Author, 13, FontWeight.SemiBold, "#C6D4DF");
         author.TextWrapping = TextWrapping.NoWrap;

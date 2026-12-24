@@ -125,7 +125,6 @@ public partial class MainWindow : Window
         Closing += (_, e) => e.Cancel = _running;
 
         if (OperatingSystem.IsLinux()) WindowState = WindowState.FullScreen;
-        else if (!args.Contains("--screenshot")) StartLarge();
 
         Sounds.Enabled = _preferences.Sounds;
 
@@ -201,18 +200,6 @@ public partial class MainWindow : Window
     };
 
     static readonly string[] Sections = ["General", "Updates", "Logs", "About"];
-
-    void StartLarge()
-    {
-        if (Screens.Primary is not { } screen) return;
-        if (screen.WorkingArea.Width <= 1920 || screen.WorkingArea.Height <= 1080)
-        {
-            WindowState = WindowState.Maximized;
-            return;
-        }
-        Width = 1920 / screen.Scaling;
-        Height = 1080 / screen.Scaling;
-    }
 
     void ShowClock()
     {
