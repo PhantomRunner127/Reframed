@@ -8,6 +8,7 @@
   "description": "Plays 180 and 360 degree video up to 8K. The download is about 195 MB.\n\nThe installer opens its own windows: choose Install. If Steam asks to download Steam Linux Runtime 4.0, let it finish, then install again.",
   "readme": true,
   "homepage": "https://github.com/seaweeduk/VideoFrameVR",
+  "cover": "covers/videoframevr.png",
   "check": "~/Applications/VideoFrameVR/current",
   "gradient": [
     "#C2571A",
