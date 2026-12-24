@@ -8,10 +8,11 @@
   "description": "A VR video player for files on the headset, a microSD card, a USB drive or a media server. It is added to your Steam library.\n\nThe installer may open a window asking to close Steam for a moment. Uninstalling asks to confirm, then whether to delete your settings and watch history.",
   "readme": true,
   "homepage": "https://github.com/remotesojourner/frameplayerx",
+  "cover": "covers/frameplayerx.png",
   "check": "~/frameplayerx",
   "gradient": [
-    "#A02C4B",
-    "#3A0D1C"
+    "#5CA0FF",
+    "#2B1A5E"
   ],
   "install": [
     "curl -fsSL https://github.com/remotesojourner/frameplayerx/releases/latest/download/frameplayerx-desktop-install.py -o /tmp/frameplayerx-desktop-install.py",
