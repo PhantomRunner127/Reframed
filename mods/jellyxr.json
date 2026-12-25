@@ -1,6 +1,6 @@
 {
   "id": "jellyxr",
-  "name": "jellyXR",
+  "name": "JellyXR",
   "author": "Cuteminded",
   "version": "0.4.0",
   "category": "Video",
@@ -9,10 +9,8 @@
   "readme": true,
   "homepage": "https://github.com/Cuteminded/JellyXR",
   "check": "~/AppImages/JellyXR.AppImage",
-  "gradient": [
-    "#7A3FA0",
-    "#26103A"
-  ],
+  "cover": "covers/jellyxr.png",
+  "gradient": ["#27ebfa","#f933f5"],
   "install": [
     "mkdir -p ~/AppImages ~/.local/share/applications",
     "curl -fL --progress-bar -o ~/AppImages/JellyXR.AppImage.part https://github.com/Cuteminded/JellyXR/releases/latest/download/JellyXR-linux-arm64.AppImage",
