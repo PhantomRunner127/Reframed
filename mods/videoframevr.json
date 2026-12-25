@@ -11,8 +11,8 @@
   "cover": "covers/videoframevr.png",
   "check": "~/Applications/VideoFrameVR/current",
   "gradient": [
-    "#C2571A",
-    "#47180A"
+    "#10357A",
+    "#0A4A4F"
   ],
   "install": [
     "work=$(mktemp -d)",
