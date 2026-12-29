@@ -1,0 +1,28 @@
+{
+  "id": "framegyrosteer",
+  "name": "FrameGyroSteer",
+  "author": "ALXGtech",
+  "version": "1.0.2",
+  "category": "Utilities",
+  "summary": "Steer and fly by tilting your Steam Frame controllers in flat and VR games, on Frame or streamed from PC.",
+  "description": "Maps Steam Frame controller wrist tilt to gamepad sticks (Standalone Gamepad), VR controller sticks (Standalone Frame Controller, including Non-Steam Force On), or PC Streaming over Steam Link. Works with both hands at once or shared-axis handoff, with editable response curves, deadzones, and per-game profiles from a SteamVR dashboard tab.\n\nNo sudo required. Start SteamVR at least once before installing.\n\nInstall queues a boot-time apply request (pending: install). Do a full headset reboot (not a Steam restart or sleep) to finish installing, then open FrameGyroSteer from the SteamVR dashboard. Gyro output starts off.\n\nUninstall queues removal for the next full headset reboot and keeps your saved profiles in ~/Documents/FrameGyroSteer. When upgrading to a future release, uninstall and reboot first before installing the new version.",
+  "readme": true,
+  "homepage": "https://github.com/ALXGtech/FrameGyroSteer",
+  "cover": "https://github.com/user-attachments/assets/046985f1-7f4a-4421-be8a-30b8475c3eb2",
+  "gradient": [
+    "#1C2E3F",
+    "#0F141B"
+  ],
+  "check": "~/.local/share/FrameGyroSteer/app/launch.sh",
+  "install": [
+    "work=$(mktemp -d)",
+    "trap 'rm -rf \"$work\"' EXIT",
+    "curl -fL --progress-bar -o \"$work/FrameGyroSteer-v1.0.2-SteamFrame.zip\" https://github.com/ALXGtech/FrameGyroSteer/releases/download/v1.0.2/FrameGyroSteer-v1.0.2-SteamFrame.zip",
+    "echo \"aa2cf55568cc937aab086b71e448c747aa60e6fd1e9039486816db9552845910  $work/FrameGyroSteer-v1.0.2-SteamFrame.zip\" | sha256sum -c -",
+    "unzip -q \"$work/FrameGyroSteer-v1.0.2-SteamFrame.zip\" -d \"$work/extract\"",
+    "sh \"$work/extract/Install.sh\""
+  ],
+  "uninstall": [
+    "sh \"$HOME/.local/share/FrameGyroSteer/Remove.sh\" <<< REMOVE"
+  ]
+}
